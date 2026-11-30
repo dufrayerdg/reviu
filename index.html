@@ -345,7 +345,7 @@ const ic = (n, s=24, w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24
 
 /* ============ Dados: banco compartilhado (ou local quando o banco não está disponível) ============ */
 const S = {
-  ready:false, live:false, isAdmin:true, me:{id:'', name:'', last4:'', phone:''}, profiles:[], coupons:[], dec:{}, redeem:null, login:{phone:'',name:'',err:'',busy:false,found:null,looked:''},
+  ready:false, live:false, isAdmin:false, me:{id:'', name:'', last4:'', phone:''}, profiles:[], coupons:[], dec:{}, redeem:null, login:{phone:'',name:'',err:'',busy:false,found:null,looked:''},
   cfg:{}, staff:[], tables:[], assign:{}, reviews:[],
   flow:null, drafts:{}, toast:null, modal:null, confirm:null, seenLoad:{},
   adm:{period:'7d', f:{stars:'all', staff:'all', table:'all', open:false, period:'30d'}, editStaff:null, replyOpen:{}},
@@ -355,9 +355,10 @@ let DB=null, USER=null, localMem=null;
 const API_MODE = !(window.claude && window.claude.use) && location.protocol!=='file:';
 const SLUG = API_MODE ? (location.pathname.split('/').filter(Boolean)[0]||'') : '';
 const tokKey = 'reviu-admin-token-'+SLUG;
-const getTok = k => { for(const st of ['localStorage','sessionStorage']){ try{ const v=window[st].getItem(k); if(v) return v; }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); return m[k]||''; }catch(e){ return ''; } };
-const setTok = (k,v) => { for(const st of ['localStorage','sessionStorage']){ try{ window[st].setItem(k,v); }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); m[k]=v; window.name=JSON.stringify(m); }catch(e){} };
-const clearTok = k => { for(const st of ['localStorage','sessionStorage']){ try{ window[st].removeItem(k); }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); delete m[k]; window.name=JSON.stringify(m); }catch(e){} };
+const memTok = {};
+const getTok = k => { for(const st of ['localStorage','sessionStorage']){ try{ const v=window[st].getItem(k); if(v) return v; }catch(e){} } return memTok[k]||''; };
+const setTok = (k,v) => { memTok[k]=v; for(const st of ['localStorage','sessionStorage']){ try{ window[st].setItem(k,v); }catch(e){} } };
+const clearTok = k => { delete memTok[k]; for(const st of ['localStorage','sessionStorage']){ try{ window[st].removeItem(k); }catch(e){} } };
 const adminToken = () => getTok(tokKey);
 async function api(path, body){
   const h={'content-type':'application/json'}; const t=adminToken(); if(t) h.authorization='Bearer '+t;
@@ -1319,7 +1320,7 @@ document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && S.modal){ S.m
   if(DB){
     S.live=true;
     try{ S.isAdmin = USER ? !!(await USER.canEdit()) : false; }catch(e){ console.warn(e); }
-  } else S.isAdmin = API_MODE ? !!adminToken() : true;
+  } else S.isAdmin = API_MODE ? !!adminToken() : (location.protocol==='file:');
   if(API_MODE) S.live=true;
   if(API_MODE && !SLUG){ S.ready=true; loadDir(); return; }
   if(API_MODE){ try{ await apiData('config'); }catch(e){ if(e.status===404){ S.notFound=true; S.ready=true; render(); return; } } }
