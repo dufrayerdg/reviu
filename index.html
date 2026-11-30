@@ -503,7 +503,7 @@ function route(){
   if(h.startsWith('garcom-')) return {v:'waiter', staffId:h.slice(7)};
   if(h.startsWith('painel')) return {v:'admin', sec:h.slice(7)||'geral'};
   if(['inicio','avaliar','avaliacoes','perfil','restaurante'].includes(h)) return {v:'cust', tab:h};
-  return S.isAdmin && !h ? {v:'admin', sec:'geral'} : {v:'cust', tab:'inicio'};
+  return {v:'cust', tab:'inicio'};
 }
 const inAdmin = () => route().v==='admin';
 function go(h){ if(location.hash==='#'+h) render(); else location.hash=h; }
@@ -710,7 +710,7 @@ function viewLogin(){
     <button class="btn btn-primary" data-a="login" ${ok?'':'disabled'}>${L.busy?'Entrando…':known?'Entrar':'Continuar'}</button>
   </div>
   <p class="mini" style="margin-top:auto">Usamos seu número só para identificar suas avaliações e mostrar as respostas do restaurante.</p>
-  ${S.isAdmin?`<button class="link" data-a="nav" data-to="painel" style="text-align:left">Voltar ao painel do restaurante</button>`:''}
+  
   </div></div>`;
 }
 
@@ -866,7 +866,7 @@ function viewProfile(){
   ${ed?`<div class="fld"><label for="profName">Seu nome</label><input class="field" id="profName" maxlength="60" value="${esc(S.me.name)}" style="border-radius:999px;height:48px"></div><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" data-a="profile-save">Salvar</button><button class="btn btn-soft btn-sm" data-a="profile-edit">Cancelar</button></div>`
   :`<button class="btn btn-soft" data-a="profile-edit">Editar nome</button>`}
   ${S.live?'':`<div class="note">Modo de demonstração: as avaliações ficam só neste aparelho.</div>`}
-  ${S.isAdmin?`<button class="btn btn-primary" data-a="nav" data-to="painel">Abrir painel do restaurante</button>`:''}
+  
   <button class="btn btn-line" data-a="logout">Sair</button>
   <p class="sub">Reviu · Conte como foi.</p></div>${custNav('perfil')}`;
 }
