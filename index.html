@@ -355,12 +355,15 @@ let DB=null, USER=null, localMem=null;
 const API_MODE = !(window.claude && window.claude.use) && location.protocol!=='file:';
 const SLUG = API_MODE ? (location.pathname.split('/').filter(Boolean)[0]||'') : '';
 const tokKey = 'reviu-admin-token-'+SLUG;
-const adminToken = () => { try{ return localStorage.getItem(tokKey)||''; }catch(e){ return ''; } };
+const getTok = k => { for(const st of ['localStorage','sessionStorage']){ try{ const v=window[st].getItem(k); if(v) return v; }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); return m[k]||''; }catch(e){ return ''; } };
+const setTok = (k,v) => { for(const st of ['localStorage','sessionStorage']){ try{ window[st].setItem(k,v); }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); m[k]=v; window.name=JSON.stringify(m); }catch(e){} };
+const clearTok = k => { for(const st of ['localStorage','sessionStorage']){ try{ window[st].removeItem(k); }catch(e){} } try{ const m=JSON.parse(window.name||'{}'); delete m[k]; window.name=JSON.stringify(m); }catch(e){} };
+const adminToken = () => getTok(tokKey);
 async function api(path, body){
   const h={'content-type':'application/json'}; const t=adminToken(); if(t) h.authorization='Bearer '+t;
   const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
-  if(r.status===401 && t && !(body&&body.action)){ try{ localStorage.removeItem(tokKey); }catch(e){} S.isAdmin=false; render(); }
+  if(r.status===401 && t && !(body&&body.action)){ clearTok(tokKey); S.isAdmin=false; render(); }
   if(!r.ok) throw Object.assign(new Error(j.error||'erro'),{status:r.status});
   return j;
 }
@@ -1143,7 +1146,7 @@ function viewDirectory(){
   <div class="fld"><label for="suEmail">E-mail do administrador</label><input class="field" id="suEmail" type="email" value="${esc(su.email||'')}" style="border-radius:16px"></div>
   <div class="fld"><label for="suPass">Senha (mínimo 8 caracteres)</label><input class="field" id="suPass" type="password" autocomplete="new-password" style="border-radius:16px"></div>
   ${su.err?`<p class="mini" style="color:var(--bad)">${esc(su.err)}</p>`:''}
-  <div><button class="btn btn-primary btn-sm" data-a="signup" ${su.busy?'disabled':''}>Criar meu restaurante</button></div></div></div></div>`;
+  ${su.done?`<p class="mini" style="color:var(--ok)">Restaurante criado. <a href="/${esc(su.done)}#painel">Abrir meu painel</a></p>`:''}<div><button class="btn btn-primary btn-sm" data-a="signup" ${su.busy?'disabled':''}>${su.busy?'Criando…':'Criar meu restaurante'}</button></div></div></div></div>`;
 }
 function viewAdmin(){
   if(!S.isAdmin && API_MODE) return viewAdminLogin();
@@ -1270,9 +1273,9 @@ document.addEventListener('click', async ev=>{
     case 'dl-qr': { const m=S.modal; const svg=plateSvg(m.kind,m.id); const name='reviu-'+(m.kind==='table'?(tableById(m.id)||{}).label:(staffById(m.id)||{}).name||m.id).toString().toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.svg';
       try{ const dl=await claude.use('downloads'); if(!dl) throw 0; try{ await dl.save({filename:name,data:new Blob([svg],{type:'image/svg+xml'})}); }catch(e){ await dl.save({filename:name,data:svg}); } toast('Plaquinha baixada.'); }catch(e){ toast('Não deu para baixar aqui. Tire um print da plaquinha.'); } break; }
     case 'cfg-save': { const tags=val('cTags').split(',').map(s=>s.trim()).filter(Boolean); await put('config','restaurant',Object.assign({},S.cfg,{name:val('cName').trim()||'Meu restaurante',category:val('cCat').trim(),hood:val('cHood').trim(),baseUrl:val('cBase').trim(),tags:tags.length?tags:DEFAULT_TAGS,googleUrl:val('gUrl').trim(),googleMin:Number(val('gMin'))||4.5,googleAudience:val('gAud')||'good',googleLow:val('gLow')!=='off',waTpl:val('waTpl').trim()||DEFAULT_WA,coupon:{on:val('cpOn')!=='off',type:val('cpType')==='fixed'?'fixed':'unique',benefit:val('cpBenefit').trim()||'10% de desconto no próximo pedido',prefix:val('cpPrefix').trim()||'REVIU',fixed:val('cpFixed').trim(),days:Math.max(1,parseInt(val('cpDays'))||30),cool:Math.max(1,parseInt(val('cpCool'))||30)}})); toast('Configurações salvas.'); break; }
-    case 'admin-login': { const email=document.getElementById('aEmail').value.trim(), password=document.getElementById('aPass').value; S.alogin={email,busy:true}; render(); try{ const j=await api('auth',{action:'login',slug:SLUG,email,password}); localStorage.setItem(tokKey,j.token); S.isAdmin=true; S.alogin=null; ['profiles','coupons'].forEach(subscribe); COLS.forEach(c=>{ apiData(c).then(r=>onRows(c,r.rows||[],false)).catch(()=>{}); }); go('painel'); }catch(e){ S.alogin={email,err:'E-mail ou senha incorretos.'}; render(); } break; }
-    case 'admin-logout': try{ localStorage.removeItem(tokKey); }catch(e){} S.isAdmin=false; go('inicio'); break;
-    case 'signup': { const g=i=>document.getElementById(i).value.trim(); S.signup={name:g('suName'),city:g('suCity'),email:g('suEmail'),busy:true}; render(); try{ const j=await api('auth',{action:'signup',name:g('suName'),city:g('suCity'),email:g('suEmail'),password:document.getElementById('suPass').value}); localStorage.setItem('reviu-admin-token-'+j.slug,j.token); location.href='/'+j.slug+'#painel'; }catch(e){ S.signup=Object.assign(S.signup,{busy:false,err:'Confira os dados. A senha precisa de 8 caracteres e o e-mail não pode estar em uso.'}); render(); } break; }
+    case 'admin-login': { const email=document.getElementById('aEmail').value.trim(), password=document.getElementById('aPass').value; S.alogin={email,busy:true}; render(); try{ const j=await api('auth',{action:'login',slug:SLUG,email,password}); setTok(tokKey,j.token); S.isAdmin=true; S.alogin=null; ['profiles','coupons'].forEach(subscribe); COLS.forEach(c=>{ apiData(c).then(r=>onRows(c,r.rows||[],false)).catch(()=>{}); }); go('painel'); }catch(e){ S.alogin={email,err:'E-mail ou senha incorretos.'}; render(); } break; }
+    case 'admin-logout': clearTok(tokKey); S.isAdmin=false; go('inicio'); break;
+    case 'signup': { const g=i=>document.getElementById(i).value.trim(); S.signup={name:g('suName'),city:g('suCity'),email:g('suEmail'),busy:true}; render(); try{ const j=await api('auth',{action:'signup',name:g('suName'),city:g('suCity'),email:g('suEmail'),password:document.getElementById('suPass').value}); setTok('reviu-admin-token-'+j.slug,j.token); S.signup={done:j.slug}; render(); location.assign('/'+j.slug+'#painel'); setTimeout(()=>location.reload(),400); }catch(e){ console.warn(e); S.signup=Object.assign(S.signup,{busy:false,err:e.status===400?'Confira os dados. A senha precisa de 8 caracteres e o e-mail precisa ser válido.':'Não consegui criar agora. Se o restaurante já foi criado, entre pelo link dele com seu e-mail e senha.'}); render(); } break; }
     case 'seed': await seedDemo(); break;
     case 'clear-demo': await clearDemo(); break;
     case 'waiter-take': await put('assign',id,{staffId:route().staffId}); toast(`${(tableById(id)||{}).label||'Mesa'} é sua agora.`); break;
