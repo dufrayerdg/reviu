@@ -1,8 +1,6 @@
 {
-  "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    { "source": "/:slug", "destination": "/index.html" }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [
