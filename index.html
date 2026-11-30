@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: app do cliente em coluna única de celular; painel do restaurante com menu lateral no desktop e barra inferior no celular. */
+:root{
+  --blue:#2F55FF; --blue-tint:#EDF1FF; --blue-deep:#1F3FD6;
+  --ink:#222222; --gray:#6A6A6A; --line:#EBEBEB; --mist:#F7F7F7; --white:#FFFFFF;
+  --bad:#D93B2B; --bad-tint:#FDECEA; --ok:#16804F; --ok-tint:#E5F5EC; --warn:#B26A00; --warn-tint:#FFF3DC;
+  --font:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scrollbar-gutter:stable;overflow-y:scroll}
+body{background:var(--mist);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+svg{display:block}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;left:-9999px}
+#app{min-height:100%;display:flex;flex-direction:column}
+#app>.shell,#app>.adm{flex:1}
+
+/* Botões */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:999px;font-weight:700;font-size:15px;width:100%;transition:transform .08s,background .15s}
+a.btn{text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-deep)}
+.btn-primary[disabled]{background:#B9C5FF;cursor:not-allowed}
+.btn-soft{background:var(--mist);color:var(--ink)}
+.btn-white{background:#fff;color:var(--blue)}
+.btn-sm{height:36px;font-size:13px;padding:0 16px;width:auto}
+.btn-xs{height:30px;font-size:12.5px;padding:0 12px;width:auto;border-radius:999px;font-weight:500}
+.btn-line{border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:500}
+.btn-line:hover{background:var(--mist)}
+.btn-danger{color:var(--bad);background:var(--bad-tint)}
+.iconbtn{width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center;position:relative;flex:none}
+.iconbtn .dot{position:absolute;top:9px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--blue);border:2px solid var(--mist)}
+
+/* Cliente */
+.shell{width:100%;max-width:440px;margin:0 auto;min-height:100%;background:#fff;display:flex;flex-direction:column;position:relative}
+@media(min-width:520px){.shell{box-shadow:0 0 0 1px var(--line)}}
+.screen{flex:1;padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px}
+.screen.has-tab{padding-bottom:92px}
+.topbar{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.wm{font-weight:700;font-size:23px;color:var(--blue);letter-spacing:-.5px;line-height:1}
+.greet{color:var(--gray);font-size:16px}
+.h1{font-size:28px;font-weight:700;letter-spacing:-.8px;line-height:1.05}
+.h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.sub{color:var(--gray)}
+.hero{background:var(--blue);color:#fff;border-radius:26px;padding:20px 20px;display:flex;flex-direction:column;gap:10px}
+.hero h2{font-size:22px;font-weight:700;line-height:1.1;letter-spacing:-.4px}
+.hero p{opacity:.92;font-size:13px}
+.hero .row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sechead{display:flex;justify-content:space-between;align-items:baseline}
+.link{color:var(--blue);font-weight:700;font-size:12px}
+.card{border:1px solid var(--line);border-radius:20px;background:#fff;padding:14px}
+.venue{display:flex;align-items:center;gap:12px;text-align:left;width:100%}
+.venue .ph{width:52px;height:52px;border-radius:15px;flex:none;display:grid;place-items:center;color:#fff;background:var(--blue)}
+.venue .t{font-weight:700;font-size:15px;line-height:1.15}
+.venue .s{color:var(--gray);font-size:12px}
+.venue .grow{flex:1;min-width:0}
+.score{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink)}
+.score svg{color:var(--blue)}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;color:var(--gray);font-size:11.5px;font-weight:500}
+.tab.on{color:var(--blue);font-weight:700}
+.stars{display:inline-flex;gap:2px;color:var(--blue)}
+.stars .off{color:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:var(--mist);font-size:12px;font-weight:500;white-space:nowrap}
+.pill b{color:var(--gray);font-weight:400}
+.tag{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--blue-tint);color:var(--blue);font-weight:700;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.quote{background:var(--mist);border-radius:18px;padding:13px 14px;display:flex;flex-direction:column;gap:6px}
+.quote .who{display:flex;justify-content:space-between;font-weight:700}
+.reply{background:var(--mist);border-radius:14px;padding:11px 14px;display:flex;flex-direction:column;gap:2px}
+.reply b{font-size:12px}
+.seg{display:flex;gap:8px}
+.seg button{padding:7px 14px;border-radius:999px;background:var(--mist);font-weight:700;font-size:12px}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* Fluxo de avaliação */
+.flowtop{display:flex;align-items:center;gap:14px}
+.bars{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bars i{height:5px;border-radius:5px;background:var(--line)}
+.bars i.on{background:var(--blue)}
+.count{color:var(--gray);font-weight:700}
+.bigstars{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.bigstars button{width:54px;height:54px;color:var(--line);transition:transform .12s,color .12s;display:grid;place-items:center}
+.bigstars button.on{color:var(--blue)}
+.bigstars button:active{transform:scale(1.15)}
+.bigstars svg{width:50px;height:50px}
+.verdict{text-align:center;font-size:20px;font-weight:700;color:var(--blue);min-height:34px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);font-weight:500;font-size:14px;display:flex;gap:8px;align-items:center;background:#fff}
+.chip.on{background:var(--blue-tint);border-color:var(--blue);color:var(--blue);font-weight:700}
+textarea.field,input.field,select.field{width:100%;border:1.5px solid var(--line);border-radius:16px;padding:11px 14px;background:#fff;font-size:14px}
+textarea.field{min-height:116px;resize:vertical}
+textarea.field:focus,input.field:focus,select.field:focus{border-color:var(--blue);outline:none}
+.toggle{display:flex;align-items:center;gap:12px;background:var(--mist);border-radius:16px;padding:13px 14px;text-align:left;width:100%}
+.toggle .tx{flex:1}
+.toggle .tx b{display:block;font-size:13px}
+.sw{width:44px;height:26px;border-radius:32px;background:#D6D6D6;position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.on>.sw,.sw.on{background:var(--blue)}
+.on>.sw::after,.sw.on::after{transform:translateX(18px)}
+.who-row{display:flex;align-items:center;gap:10px;background:var(--blue-tint);border-radius:16px;padding:10px 12px}
+.avatar{overflow:hidden;width:34px;height:34px;font-size:13px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.avatar.lg{width:44px;height:44px;font-size:16px}
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.done .h1{font-size:27px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.footer-actions{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.empty{text-align:center;color:var(--gray);padding:28px 12px}
+.note{background:var(--warn-tint);color:var(--warn);border-radius:16px;padding:12px 14px;font-size:12px}
+
+/* Painel */
+.adm{display:flex;min-height:100%}
+.side{width:216px;flex:none;background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;align-self:flex-start}
+.side .brand{padding:2px 10px 18px}
+.mbar{display:none}
+.side .rname{padding:0 10px 14px;color:var(--gray);font-size:12px}
+.side .rname b{display:block;color:var(--ink);font-size:13px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:500;color:var(--gray);width:100%;text-align:left}
+.nav:hover{background:var(--mist)}
+.nav.on{background:var(--blue-tint);color:var(--blue);font-weight:700}
+.nav .badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px}
+.main{flex:1;min-width:0;padding:22px 28px 60px;max-width:1200px;margin:0 auto;width:100%}
+.mtop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.mtop .h1{font-size:27px}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--ok);font-weight:700;background:var(--ok-tint);padding:5px 12px;border-radius:999px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.live i{animation:none}.btn,.bigstars button{transition:none}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kpi .l{color:var(--gray);font-size:12px}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
+.kpi .d{font-size:11px;color:var(--gray)}
+.kpi.alert{background:var(--bad-tint);border-color:#F6C9C3}
+.kpi.alert .v{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{font-size:15px;font-weight:700}
+.dist{display:grid;grid-template-columns:20px 1fr 34px;align-items:center;gap:10px;font-size:12px}
+.dist .bar{height:10px;background:var(--mist);border-radius:10px;overflow:hidden}
+.dist .bar i{display:block;height:100%;background:var(--blue);border-radius:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;color:var(--gray);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.scroll-x{overflow-x:auto}
+.who{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.who .avatar{width:34px;height:34px;font-size:11px}
+.mini{font-size:12px;color:var(--gray)}
+.sem{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.sem.bad{background:var(--bad-tint);color:var(--bad)}
+.sem.ok{background:var(--ok-tint);color:var(--ok)}
+.sem.warn{background:var(--warn-tint);color:var(--warn)}
+.sem.gray{background:var(--mist);color:var(--gray)}
+.alertrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.alertrow:last-child{border-bottom:0}
+.alertrow .grow{flex:1;min-width:0}
+.alertrow p{color:var(--ink);font-size:12px;margin-top:2px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.filters select{border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff;font-size:12px}
+.fchip{padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:12px;font-weight:500}
+.fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rv{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.rv.neg{border-left:5px solid var(--bad)}
+.rv .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.rv .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rv .txt{font-size:13px}
+.rv .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rv select{border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff;font-size:11px}
+.reply-form{display:flex;flex-direction:column;gap:8px}
+.reply-form textarea{min-height:90px;border-radius:16px}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.sc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.sc.off{opacity:.55}
+.sc .top{display:flex;gap:12px;align-items:center}
+.sc .nm{font-weight:700;font-size:15px;line-height:1.15}
+.sc .stats{display:flex;gap:18px}
+.sc .stats b{display:block;font-size:19px;letter-spacing:-.5px}
+.sc .stats span{font-size:11px;color:var(--gray)}
+.sc .acts{display:flex;gap:8px;flex-wrap:wrap}
+.addbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:16px}
+.addbar input,.addbar select{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;background:#fff;min-width:0;flex:1 1 160px;font-size:12px}
+.addbar input:focus{border-color:var(--blue);outline:none}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:700;font-size:12px}
+.fld small{color:var(--gray)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form .full{grid-column:1/-1}
+.form input,.form textarea{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff;font-size:12px;width:100%}
+.form input:focus,.form textarea:focus{border-color:var(--blue);outline:none}
+.mobnav{display:none}
+.modal-bg{position:fixed;inset:0;background:#222222B3;display:grid;place-items:center;padding:16px;z-index:50;overflow:auto}
+.modal{background:#fff;border-radius:22px;max-width:400px;width:100%;padding:20px;display:flex;flex-direction:column;gap:14px;max-height:100%;overflow:auto}
+.modal .plate{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#fff}
+.modal .plate svg{width:100%;height:auto}
+.modal .url{font-size:11px;color:var(--gray);word-break:break-all;background:var(--mist);border-radius:12px;padding:10px 12px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;border-radius:999px;padding:10px 16px;font-weight:500;z-index:60;max-width:calc(100% - 32px);box-shadow:0 8px 24px #0003}
+.loading{display:grid;place-items:center;min-height:60vh;color:var(--gray);gap:14px;text-align:center;padding:24px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.steps .st{background:var(--mist);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.steps .st b{color:var(--blue);font-size:17px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .side{display:none}
+  .mbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+  .mbar span{font-size:13px;color:var(--gray);font-weight:500}
+  .adm{flex-direction:column}
+  .main{padding:18px 16px 110px}
+  .mobnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
+  .mobnav .tab{font-size:10.5px;position:relative}
+  .mobnav .badge{position:absolute;top:0;right:18%;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:0 6px}
+  .form{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .mtop .h1{font-size:22px}
+  .toast{bottom:100px}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading"><div>Abrindo a Reviu…</div></div></div>
+<script>
+/* ============ Utilidades ============ */
+const BASE_URL = "https://claude.ai/artifact/NPykXSM1LNAY4TZDBq7zzG"; // preenchido na publicação; o restaurante pode alterar em Configurações
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES=['Garçom','Garçonete','Gerente','Maître','Anfitrião(ã)','Barista','Bartender','Cozinha','Caixa','Entregador','Atendimento'];
+const roleSel=(id,cur)=>{ const list=ROLES.includes(cur)||!cur?ROLES:[cur].concat(ROLES); return `<select class="field" id="${id}" aria-label="Função" style="border-radius:999px;padding:9px 14px;font-size:13px">${list.map(r=>`<option ${r===(cur||'Garçom')?'selected':''}>${esc(r)}</option>`).join('')}</select>`; };
+const uid = (p='') => (window.crypto&&crypto.randomUUID) ? crypto.randomUUID() : p + Math.random().toString(36).slice(2, 7).replace(/[^a-z0-9]/g,'a');
+const fmt1 = n => (Math.round(n*10)/10).toFixed(1).replace('.', ',');
+const initials = n => (String(n||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('')||'?').toUpperCase();
+const DAY = 864e5;
+const startOfDay = (t=Date.now()) => { const d=new Date(t); d.setHours(0,0,0,0); return +d; };
+const MONTHS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const pad2 = n => String(n).padStart(2,'0');
+function when(t){
+  const diff = Date.now()-t, d = new Date(t), hm = pad2(d.getHours())+':'+pad2(d.getMinutes());
+  if (diff < 60e3) return 'agora';
+  if (diff < 3600e3) return 'há '+Math.floor(diff/60e3)+' min';
+  const sd = startOfDay();
+  if (t >= sd) return 'Hoje · '+hm;
+  if (t >= sd-DAY) return 'Ontem · '+hm;
+  return d.getDate()+' '+MONTHS[d.getMonth()]+' · '+hm;
+}
+function dayWord(t){ const sd=startOfDay(); if(t>=sd)return 'Hoje'; if(t>=sd-DAY)return 'Ontem'; const d=new Date(t); return d.getDate()+' '+MONTHS[d.getMonth()]; }
+const LABELS = ['', 'Ruim', 'Poderia ser melhor', 'Foi ok', 'Muito bom', 'Incrível!'];
+const ST=(id,label,ask,hi,mid,lo,on=false)=>({id,label,ask,type:'stars',on,required:true,hi,mid,lo});
+const QLIB = [
+  ST('atendimento','Atendimento da equipe','Como foi o atendimento da equipe?','Gostei muito do atendimento da equipe.','O atendimento foi ok.','O atendimento deixou a desejar.',true),
+  ST('qualidade','Comida e bebida','Como estavam a comida e a bebida?','A comida e a bebida estavam ótimas.','A comida e a bebida estavam boas, sem grandes destaques.','A comida e a bebida não corresponderam ao esperado.',true),
+  ST('ambiente','Ambiente e conforto','Como foi o ambiente?','O ambiente é muito agradável.','O ambiente é ok.','O ambiente poderia ser mais confortável.',true),
+  ST('limpeza','Limpeza','Como estava a limpeza?','Tudo estava muito limpo.','A limpeza estava razoável.','A limpeza precisa melhorar.',true),
+  ST('rapidez','Tempo de espera','Como foi o tempo de espera?','O atendimento foi rápido.','O tempo de espera foi razoável.','Esperei mais do que gostaria.',true),
+  ST('custo','Custo-benefício','O quanto valeu pelo preço?','Vale muito pelo preço.','O preço é justo.','Achei caro pelo que recebi.'),
+  ST('cardapio','Variedade do cardápio','Como achou o cardápio?','O cardápio tem ótimas opções.','O cardápio é ok.','Faltaram opções no cardápio.'),
+  ST('apresentacao','Apresentação dos pratos','Como foi a apresentação dos pratos?','Os pratos chegaram lindos.','A apresentação dos pratos foi ok.','A apresentação dos pratos pode melhorar.'),
+  ST('musica','Música e barulho','Como estava a música e o barulho?','A música e o som estavam na medida.','O som estava aceitável.','Estava barulhento demais.'),
+  ST('acessibilidade','Acessibilidade','Foi fácil circular e ser atendido?','É fácil circular e ser atendido.','A circulação foi ok.','Tive dificuldade para circular.'),
+  ST('recomendaria','Chance de recomendar','Você recomendaria para um amigo?','Recomendo para amigos.','Talvez recomende.','Não recomendaria no momento.'),
+  {id:'visita',label:'Motivo da visita',ask:'Qual foi o motivo da visita?',type:'choice',multi:false,required:false,on:false,tpl:'Fui {r}.',options:[{t:'Café ou lanche',p:'tomar um café'},{t:'Almoço',p:'almoçar'},{t:'Jantar',p:'jantar'},{t:'Trabalhar',p:'trabalhar um pouco'},{t:'Encontro com amigos',p:'encontrar amigos'},{t:'Comemoração',p:'comemorar'}]},
+  {id:'pedido',label:'O que pediu',ask:'O que você pediu?',type:'choice',multi:true,required:false,on:false,tpl:'Pedi {r}.',options:[{t:'Café coado',p:'café coado'},{t:'Cappuccino',p:'cappuccino'},{t:'Pão de queijo',p:'pão de queijo'},{t:'Bolo',p:'bolo'},{t:'Salgado',p:'salgado'},{t:'Almoço do dia',p:'o almoço do dia'}]},
+  {id:'voltaria',label:'Voltaria?',ask:'Você voltaria?',type:'choice',multi:false,required:false,on:false,tpl:'{r}.',options:[{t:'Com certeza',p:'Com certeza voltaria'},{t:'Talvez',p:'Talvez volte'},{t:'Provavelmente não',p:'Provavelmente não volto'}]},
+  {id:'sugestao',label:'Sugestão',ask:'Tem alguma sugestão para a gente?',type:'text',required:false,on:false,tpl:'Minha sugestão: {r}'},
+  {id:'destaque',label:'Elogio',ask:'Quem ou o quê merece um elogio?',type:'text',required:false,on:false,tpl:'Um destaque: {r}'}
+];
+const GERAL={id:'geral',label:'Experiência geral',ask:'Como foi sua experiência hoje?',type:'stars',required:true,hi:'Tive uma ótima experiência.',mid:'A experiência foi ok.',lo:'A experiência deixou a desejar.'};
+const isStars = q => (q.type||'stars')==='stars';
+function normQ(q){ const lib=QLIB.find(x=>x.id===q.id)||{}; const o=Object.assign({},lib,q); o.type=q.type||lib.type||'stars';
+  if(o.type==='stars'){ const l=(o.label||'').toLowerCase(); o.hi=o.hi||`Sobre ${l}: gostei muito.`; o.mid=o.mid||`Sobre ${l}: foi ok.`; o.lo=o.lo||`Sobre ${l}: deixou a desejar.`; }
+  if(o.type==='choice'){ o.options=o.options||[]; o.tpl=o.tpl||'{r}.'; }
+  if(o.type==='text') o.tpl=o.tpl||'{r}';
+  return o; }
+const questionsAll = () => { const c=S.cfg.questions; if(!Array.isArray(c)||!c.length) return QLIB.map(q=>normQ(q)); const l=c.map(normQ); QLIB.forEach(q=>{ if(!l.some(x=>x.id===q.id)) l.push(normQ(Object.assign({},q,{on:false}))); }); return l; };
+const activeQs = () => { const a=questionsAll().filter(q=>q.on); return a.some(isStars) ? a : [GERAL].concat(a); };
+const reqd = q => q.required===true || (isStars(q) && q.required!==false);
+const cap = t => { t=String(t||'').trim(); return t ? t[0].toUpperCase()+t.slice(1) : t; };
+const endDot = t => /[.!?…]$/.test(t) ? t : t+'.';
+const listJoin = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+const answered = (q,a) => a!=null && a!=='' && !(Array.isArray(a)&&!a.length);
+function sentenceFor(q,a){
+  if(isStars(q)) return a>=4?q.hi:a===3?q.mid:q.lo;
+  if(q.type==='choice'){ const fr=a.map(t=>{ const o=(q.options||[]).find(o=>o.t===t); return (o&&o.p)||String(t).toLowerCase(); }); return endDot(cap((q.tpl||'{r}.').replace('{r}',listJoin(fr)))); }
+  return endDot(cap((q.tpl||'{r}').replace('{r}',String(a).trim())));
+}
+function buildText(answers, tags, qs){
+  const parts=[]; qs.forEach(q=>{ const a=answers[q.id]; if(answered(q,a)){ const t=sentenceFor(q,a); if(t) parts.push(t); } });
+  if(tags&&tags.length) parts.push('O que mais marcou: '+listJoin(tags.map(t=>t.toLowerCase()))+'.');
+  return parts.join(' ');
+}
+function exampleText(){
+  const qs=activeQs(), ans={}; qs.forEach(q=>{ ans[q.id]= isStars(q)?5 : q.type==='choice' ? [((q.options||[])[0]||{}).t].filter(Boolean) : 'mais mesas na varanda'; });
+  return buildText(ans,[],qs);
+}
+const DEFAULT_TAGS = ['Atendimento','Café','Ambiente','Rapidez','Limpeza','Preço','Comida','Música'];
+
+/* ============ Ícones ============ */
+const starPts = (cx,cy,R,r) => { const p=[]; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rad=i%2?r:R; p.push((cx+rad*Math.cos(a)).toFixed(2)+','+(cy+rad*Math.sin(a)).toFixed(2)); } return p.join(' '); };
+const star = (s=20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><polygon points="${starPts(12,12.6,8.8,4)}" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const stars = (n, s=18) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${[1,2,3,4,5].map(i=>`<span class="${i<=Math.round(n)?'':'off'}">${star(s)}</span>`).join('')}</span>`;
+/* Logo oficial do Brand Book, vetorizada das páginas de assinaturas. Não redesenhar. */
+const LOGO_SYM={"d": "M343.0 25.3 341.3 24.7 339.0 22.3 333.3 18.7 332.7 17.7 331.3 17.7 329.7 16.0 326.3 14.7 324.7 13.0 319.0 10.3 318.3 10.7 317.3 9.7 316.3 9.7 312.0 7.3 311.3 7.7 309.0 6.3 308.3 6.7 307.7 6.0 302.0 4.0 298.3 3.7 297.7 3.0 294.3 2.7 293.7 2.0 291.7 2.0 290.0 1.3 288.3 1.7 283.0 0.3 103.7 0.0 102.3 0.7 101.7 0.3 96.7 1.0 93.0 2.0 91.3 1.7 88.0 3.0 87.3 2.7 84.0 4.0 83.3 3.7 80.0 5.0 79.3 4.7 77.0 6.0 76.3 5.7 74.0 7.0 69.7 8.0 60.7 12.3 51.3 17.7 40.7 25.3 25.3 40.7 24.7 42.3 22.3 44.7 18.7 50.3 17.7 51.0 17.7 52.3 16.0 54.0 14.7 57.3 13.0 59.0 10.3 64.7 10.7 65.3 9.7 66.3 9.7 67.3 7.3 71.7 7.7 72.3 6.3 74.7 6.7 75.3 6.0 76.0 4.0 81.7 3.7 85.3 3.0 86.0 2.7 89.3 2.0 90.0 2.0 92.0 1.3 93.7 1.7 95.3 0.3 100.7 0.7 103.3 0.0 104.7 0.0 384.0 1.3 386.3 1.3 387.7 6.3 393.0 7.3 393.0 10.0 394.7 15.3 395.0 19.3 394.0 135.7 335.7 280.0 335.7 281.3 335.0 282.0 335.3 287.0 334.7 290.7 333.7 292.3 334.0 295.7 332.7 296.3 333.0 299.7 331.7 300.3 332.0 303.7 330.7 304.3 331.0 306.7 329.7 307.3 330.0 309.7 328.7 314.0 327.7 327.3 321.0 335.3 316.0 338.3 313.3 343.0 310.3 358.3 295.0 359.0 293.3 361.3 291.0 365.0 285.3 366.0 284.7 366.0 283.3 367.7 281.7 369.0 278.3 370.7 276.7 373.3 271.0 373.0 270.3 374.0 269.3 374.0 268.3 376.3 264.0 376.0 263.3 377.3 261.0 377.0 260.3 377.7 259.7 379.7 254.0 380.0 250.3 380.7 249.7 381.0 246.3 381.7 245.7 381.7 243.7 382.3 242.0 382.0 240.3 383.3 235.0 383.7 103.7 383.0 102.3 383.3 101.7 382.7 96.7 381.7 93.0 382.0 91.3 380.7 88.0 381.0 87.3 379.7 84.0 380.0 83.3 378.7 80.0 379.0 79.3 377.7 77.0 378.0 76.3 376.7 74.0 375.7 69.7 371.0 60.0 366.0 51.3 358.3 40.7ZM89.7 166.7 90.3 165.0 90.0 164.3 90.7 163.0 90.7 161.0 93.0 156.3 97.3 152.0 104.3 148.3 111.0 147.7 112.7 148.3 113.3 148.0 114.7 148.7 116.7 148.7 121.3 151.0 125.7 155.3 129.3 162.3 130.3 170.3 130.0 174.0 131.0 175.7 131.0 180.0 133.0 184.7 132.7 185.3 137.7 196.3 142.3 203.0 150.7 211.3 155.0 214.7 158.3 216.0 159.0 217.0 161.7 218.3 162.3 218.0 166.7 220.3 169.7 221.3 170.3 221.0 172.7 222.3 173.3 222.0 174.7 222.7 177.0 222.7 178.7 223.3 179.3 223.0 180.7 223.7 191.0 223.7 192.3 223.0 201.0 221.7 202.7 220.7 203.3 221.0 205.7 219.7 207.0 219.7 213.0 216.7 221.0 211.3 229.3 203.0 232.7 198.7 234.0 195.3 235.0 194.7 236.3 192.0 236.0 191.3 238.7 186.7 239.7 182.0 240.3 181.0 240.0 180.3 240.7 179.0 240.7 176.7 241.3 175.0 241.0 174.3 241.7 173.0 241.3 170.3 242.7 161.0 245.0 156.3 250.3 151.3 256.3 148.3 260.7 147.7 268.7 148.7 273.3 151.0 277.7 155.3 281.3 162.3 282.0 166.7 282.0 173.0 281.3 174.7 281.7 178.3 281.0 179.7 279.7 190.3 278.3 192.7 278.7 193.3 277.3 196.7 277.7 197.3 276.3 199.7 276.7 200.3 273.3 206.7 273.7 207.3 270.7 213.3 269.7 214.0 267.7 218.3 266.7 219.3 266.7 220.3 260.7 228.3 246.3 242.7 244.3 243.7 239.0 248.0 229.3 253.7 214.0 260.0 213.3 259.7 207.3 261.7 195.3 263.7 192.7 263.3 191.0 264.0 180.7 264.0 179.0 263.3 175.3 263.7 174.0 263.0 171.7 263.0 170.0 262.3 169.3 262.7 168.0 262.0 164.3 261.7 161.0 260.3 160.3 260.7 159.7 260.0 158.0 260.0 157.0 259.3 156.3 259.7 140.3 252.7 139.7 251.7 135.3 249.7 134.3 248.7 133.3 248.7 125.3 242.7 111.0 228.3 105.7 221.0 100.0 211.3 99.7 209.7 96.7 204.0 96.7 202.7 94.7 199.0 94.7 197.7 93.3 194.3 93.7 193.7 92.0 189.3 91.3 185.3 91.7 184.7 90.7 183.0 91.0 182.3 90.0 177.3 90.3 175.7 89.7 174.0ZM260.7 60.7 262.7 60.7 263.7 61.3 264.3 61.0 265.7 62.3 274.7 80.3 275.7 81.3 287.7 83.3 288.3 83.0 289.7 83.7 295.3 84.0 296.3 85.0 297.3 85.0 299.0 87.7 299.3 90.3 298.0 92.0 297.7 93.3 283.7 107.3 285.7 120.3 287.0 125.7 286.7 129.3 283.3 132.3 281.3 132.7 280.7 132.0 279.0 132.0 277.7 130.7 276.3 130.7 275.7 129.7 274.3 129.7 272.7 128.0 261.7 122.7 243.3 132.3 241.3 132.7 239.3 131.7 237.0 129.3 236.7 125.7 238.3 118.0 238.0 117.3 239.3 113.0 239.0 111.3 239.7 110.7 240.0 107.0 226.0 93.3 224.3 90.3 224.7 88.0 226.0 85.7 228.3 84.3 233.3 83.3 235.0 83.7 243.7 81.7 245.3 82.0 248.7 81.0 249.3 80.0 249.0 79.3 250.3 78.0 250.0 77.3 251.3 76.0 251.0 75.3 252.3 74.0 252.0 73.3 253.3 72.0 253.0 71.3 254.3 70.0 254.0 69.3 255.0 68.3 256.0 65.3 258.0 62.3Z", "w": 384.0, "h": 395.3};
+const LOGO_FULL={"d": "M676.0 86.0 676.0 155.5 677.0 157.5 677.0 161.0 678.0 162.5 680.0 169.0 681.0 170.0 682.0 173.0 684.0 175.0 687.0 179.5 693.5 185.5 704.5 191.5 707.5 192.5 709.5 192.5 711.5 193.5 716.0 194.0 718.5 195.0 725.5 195.0 726.0 195.5 726.5 195.0 733.5 195.0 735.5 194.0 744.5 192.5 755.5 187.0 762.5 181.5 766.5 177.0 769.5 172.5 770.5 169.5 771.5 168.5 774.5 160.0 774.5 157.0 775.5 154.5 775.5 86.0 742.0 86.0 742.0 150.0 741.0 152.5 741.0 154.5 739.0 158.5 734.5 163.0 729.0 165.0 720.5 164.5 718.0 163.0 717.0 163.0 713.5 160.0 710.5 155.0 710.5 153.0 709.5 150.5 709.5 86.0ZM495.5 86.0 498.0 91.5 498.0 92.5 499.0 93.5 499.0 95.0 500.0 96.0 500.0 97.0 501.5 99.5 502.0 102.0 503.0 103.0 503.0 104.5 504.0 105.5 506.0 111.5 507.0 112.5 507.0 114.0 508.0 115.0 509.0 118.5 510.0 119.5 510.0 121.0 512.0 124.5 513.0 128.0 514.0 129.0 514.0 130.5 515.0 131.5 517.0 137.5 518.0 138.5 518.0 140.0 519.0 141.0 519.0 142.0 521.0 145.5 521.0 147.0 523.0 150.5 524.0 154.0 525.0 155.0 525.0 156.5 526.0 157.5 528.0 163.5 529.0 164.5 529.0 166.0 531.0 169.5 532.0 173.0 533.0 174.0 533.0 175.5 534.0 176.5 536.0 182.5 537.0 183.5 539.0 189.5 540.0 190.5 540.0 191.5 541.0 192.5 566.5 192.5 567.5 192.0 567.5 191.0 569.5 187.5 571.5 181.5 573.5 178.0 574.5 174.5 577.5 168.5 577.5 167.5 581.5 159.0 582.5 155.5 584.5 152.0 585.5 148.5 588.5 142.5 588.5 141.5 592.5 133.0 593.5 129.5 595.5 126.0 597.5 120.0 599.5 116.5 601.5 110.5 603.5 107.0 604.5 103.5 606.0 101.0 606.0 100.0 607.5 97.5 607.5 96.5 612.0 86.0 577.5 86.0 577.0 86.5 569.0 110.5 568.0 112.0 567.0 116.5 564.0 123.5 564.0 125.0 563.0 126.5 562.0 131.0 559.0 138.0 559.0 139.5 556.5 145.5 556.0 148.5 554.5 150.5 553.5 150.5 552.5 149.0 552.5 147.5 551.5 146.0 550.5 141.5 547.5 134.5 547.5 132.5 545.0 127.0 544.5 124.0 543.5 122.5 543.5 121.0 540.5 114.0 539.5 109.5 536.5 102.5 536.5 101.0 535.5 99.5 535.5 98.0 534.0 95.0 531.5 86.5 531.0 86.0ZM656.0 84.0 655.5 84.5 623.5 84.5 623.0 85.0 623.0 190.5 623.5 191.0 655.5 191.0 656.0 191.5 656.5 191.0 656.5 84.5ZM418.5 87.0 407.5 93.0 402.5 97.0 396.0 103.5 391.0 111.0 388.0 117.0 385.0 126.5 385.0 129.5 384.0 131.5 384.0 146.0 385.0 148.5 385.5 154.0 388.0 160.0 388.0 161.5 391.0 167.5 398.0 177.0 406.5 184.5 413.0 188.5 414.0 188.5 419.5 191.5 421.0 191.5 423.0 192.5 425.0 192.5 426.5 193.5 429.0 193.5 429.5 194.0 431.5 194.0 434.5 195.0 444.5 195.0 445.0 195.5 448.0 195.0 449.5 195.5 450.0 195.0 452.5 195.0 453.0 194.5 460.0 193.5 462.0 192.5 464.0 192.5 465.5 191.5 469.0 190.5 472.0 188.5 473.0 188.5 474.5 187.0 476.0 186.5 481.5 182.5 486.5 177.0 468.5 159.0 462.5 164.0 456.5 167.5 450.0 169.5 440.5 170.0 440.0 169.5 433.0 168.5 426.0 165.0 421.5 161.0 417.5 155.0 417.5 153.5 416.5 152.0 416.5 151.0 417.0 150.5 492.5 150.5 493.5 149.5 493.5 146.5 494.5 144.0 494.5 129.5 493.5 127.0 493.5 123.5 492.5 121.5 491.5 117.0 486.5 106.5 482.0 100.5 475.5 94.0 469.5 90.0 463.5 87.0 457.5 85.0 456.0 85.0 453.5 84.0 450.5 84.0 447.5 83.0 433.5 83.0 431.0 84.0 426.0 84.5 423.0 86.0 421.0 86.0 419.5 87.0ZM417.5 123.0 420.5 118.0 427.0 112.0 432.5 109.5 434.0 109.5 436.5 108.5 446.0 108.5 453.0 111.5 458.0 116.0 461.5 121.5 463.0 127.0 462.0 128.0 417.5 128.0 416.5 127.0ZM382.0 88.0 379.5 87.0 378.5 86.0 377.5 86.0 376.0 85.0 374.5 85.0 373.0 84.0 367.0 83.5 366.5 83.0 360.0 83.0 359.5 83.5 353.0 84.0 347.0 86.0 342.0 88.5 338.0 92.0 336.5 92.5 335.5 91.5 335.5 86.0 302.0 86.0 302.0 192.5 335.5 192.5 335.5 130.5 336.0 130.0 337.0 123.5 339.5 119.0 342.0 116.5 345.0 114.5 350.0 112.5 358.5 112.5 363.5 114.5 367.0 117.0 368.0 116.5 386.5 93.5 386.5 92.5 385.5 91.0ZM632.5 34.0 628.5 36.5 625.0 40.0 623.0 43.5 623.0 45.0 622.0 46.5 622.0 54.5 623.0 56.5 623.0 58.0 625.5 62.0 629.5 66.0 635.5 68.5 639.0 68.5 639.5 69.0 644.5 68.5 647.5 67.5 651.5 65.0 654.0 62.5 656.5 58.5 657.5 55.0 657.5 52.5 658.0 52.0 658.0 48.5 657.5 48.0 657.5 46.0 656.5 44.0 656.5 42.5 654.5 39.5 652.0 37.0 647.0 34.0 644.0 33.0 636.0 33.0 634.0 34.0ZM199.5 15.5 194.0 11.0 184.5 5.5 183.0 5.5 182.0 4.5 173.0 1.5 171.5 1.5 169.0 0.5 165.5 0.5 165.0 0.0 55.0 0.0 53.5 1.0 50.5 1.0 50.0 1.5 46.5 2.0 45.0 3.0 43.5 3.0 42.0 4.0 40.5 4.0 31.5 8.5 22.5 15.0 15.5 22.0 10.5 28.5 8.0 33.5 6.5 35.0 6.5 36.5 4.5 40.0 2.5 45.5 1.0 54.0 0.5 54.5 0.5 57.5 0.0 58.0 0.0 222.0 2.5 226.0 5.0 227.5 10.0 227.5 78.0 193.5 163.5 193.5 165.0 192.5 170.0 192.5 171.5 191.5 174.0 191.5 175.5 190.5 180.0 189.5 191.0 184.0 198.0 179.0 207.5 169.5 212.0 163.0 212.0 162.0 213.5 160.5 217.0 153.5 217.0 152.0 219.0 147.5 219.0 146.0 220.5 141.5 220.5 138.0 221.5 135.5 221.5 57.0 220.5 55.5 220.5 51.5 219.5 49.0 219.5 46.5 216.5 40.0 216.5 38.5 214.0 33.5 208.5 25.0ZM51.5 95.5 52.0 95.0 52.0 93.0 54.0 89.5 58.0 86.0 63.5 84.5 69.5 86.5 73.0 90.0 74.5 92.5 76.0 105.0 77.0 106.5 77.0 108.0 81.5 116.0 90.0 124.0 91.0 124.0 95.0 126.5 100.0 128.0 102.0 128.0 102.5 128.5 113.0 128.5 114.5 127.5 117.0 127.5 126.0 123.0 133.5 115.5 134.5 113.0 136.5 110.5 139.0 102.5 140.0 92.5 141.5 90.0 144.5 87.0 147.0 85.5 149.0 85.5 150.5 84.5 151.5 84.5 152.0 85.0 155.5 85.5 158.0 87.0 160.5 89.5 163.0 94.5 163.0 101.5 162.5 102.0 162.5 105.5 161.5 108.0 161.0 112.0 159.5 115.0 159.5 116.5 157.5 120.0 157.5 121.5 156.0 123.0 154.5 125.5 154.5 126.5 149.0 133.5 139.0 142.5 127.0 149.0 125.5 149.0 124.0 150.0 121.5 150.0 120.0 151.0 117.5 151.0 115.5 152.0 99.0 152.0 97.0 151.0 89.0 149.5 85.5 147.5 83.0 147.0 73.0 140.5 66.0 134.0 61.5 128.5 55.5 118.0 55.5 116.5 53.5 112.0 53.5 109.5 52.5 108.0 52.0 102.0 51.5 101.5ZM150.5 34.5 152.0 34.5 154.5 36.5 155.0 38.5 159.0 46.5 170.5 48.0 171.5 48.5 173.0 50.5 172.0 53.5 164.0 61.0 164.0 63.5 165.0 65.0 165.0 69.5 166.0 71.0 166.0 73.5 164.0 76.0 161.0 76.0 159.5 74.5 158.0 74.5 157.5 73.5 156.0 73.5 152.5 71.0 150.5 71.0 141.0 76.0 139.0 76.0 136.5 74.0 138.5 61.0 130.0 53.0 129.5 50.5 131.0 48.5 132.0 48.5 133.5 47.5 138.5 47.5 140.0 46.5 143.5 46.5 148.5 36.0Z", "w": 776.0, "h": 228.0};
+const logoMark = (bg='#2F55FF', fg, size=40) => `<svg width="${(size*LOGO_SYM.w/LOGO_SYM.h).toFixed(1)}" height="${size}" viewBox="0 0 ${LOGO_SYM.w} ${LOGO_SYM.h}" role="img" aria-label="Reviu"><path fill-rule="evenodd" fill="${bg}" d="${LOGO_SYM.d}"/></svg>`;
+const logoFull = (h=32, color='#2F55FF') => `<svg width="${(h*LOGO_FULL.w/LOGO_FULL.h).toFixed(1)}" height="${h}" viewBox="0 0 ${LOGO_FULL.w} ${LOGO_FULL.h}" role="img" aria-label="Reviu"><path fill-rule="evenodd" fill="${color}" d="${LOGO_FULL.d}"/></svg>`;
+const appIcon = (size=96) => `<svg width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="Reviu"><rect width="120" height="120" rx="34" fill="#2F55FF"/><g transform="translate(${(120-72*LOGO_SYM.w/LOGO_SYM.h)/2} 24) scale(${72/LOGO_SYM.h})"><path fill-rule="evenodd" fill="#fff" d="${LOGO_SYM.d}"/></g></svg>`;
+const IC = {
+  home:'<path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+  chat:'<path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  bell:'<path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4"/>',
+  back:'<path d="m15 5-7 7 7 7"/>',
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v2M14 18h2M18 18h2v2h-2z"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  pin:'<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  cup:'<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2"/>'
+};
+const ic = (n, s=24, w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ============ Dados: banco compartilhado (ou local quando o banco não está disponível) ============ */
+const S = {
+  ready:false, live:false, isAdmin:true, me:{id:'', name:'', last4:'', phone:''}, profiles:[], coupons:[], dec:{}, redeem:null, login:{phone:'',name:'',err:'',busy:false,found:null,looked:''},
+  cfg:{}, staff:[], tables:[], assign:{}, reviews:[],
+  flow:null, drafts:{}, toast:null, modal:null, confirm:null, seenLoad:{},
+  adm:{period:'7d', f:{stars:'all', staff:'all', table:'all', open:false, period:'30d'}, editStaff:null, replyOpen:{}},
+  my:{filter:'all'}
+};
+let DB=null, USER=null, localMem=null;
+const API_MODE = !(window.claude && window.claude.use) && location.protocol!=='file:';
+const SLUG = API_MODE ? (location.pathname.split('/').filter(Boolean)[0]||'') : '';
+const tokKey = 'reviu-admin-token-'+SLUG;
+const adminToken = () => { try{ return localStorage.getItem(tokKey)||''; }catch(e){ return ''; } };
+async function api(path, body){
+  const h={'content-type':'application/json'}; const t=adminToken(); if(t) h.authorization='Bearer '+t;
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401 && t && !(body&&body.action)){ try{ localStorage.removeItem(tokKey); }catch(e){} S.isAdmin=false; render(); }
+  if(!r.ok) throw Object.assign(new Error(j.error||'erro'),{status:r.status});
+  return j;
+}
+const apiData = (col,extra='') => api('data?v='+encodeURIComponent(SLUG)+'&col='+col+extra);
+const apiWrite = (col,op,id,obj) => api('data?v='+encodeURIComponent(SLUG),{col,op,id,obj});
+const COLS = ['config','staff','tables','assign','reviews'];
+
+function loadLocal(){
+  try{ localMem = JSON.parse(localStorage.getItem('reviu-local-v1')||'null'); }catch(e){}
+  if(!localMem) localMem = {config:{}, staff:{}, tables:{}, assign:{}, reviews:{}};
+  localMem.profiles = localMem.profiles || {};
+  localMem.coupons = localMem.coupons || {};
+}
+function saveLocal(){ try{ localStorage.setItem('reviu-local-v1', JSON.stringify(localMem)); }catch(e){} }
+
+function rowsOf(snap){
+  let docs=[];
+  if(snap && snap.docs) docs=snap.docs;
+  else if(Array.isArray(snap)) docs=snap;
+  else if(snap && typeof snap.forEach==='function') snap.forEach(d=>docs.push(d));
+  return docs.map(d=>{ const data = typeof d.data==='function' ? d.data() : (d.data || d); return Object.assign({}, data, {id: d.id || data.id}); });
+}
+function applyRows(col, rows){
+  if(col==='config'){ S.cfg = rows.find(r=>r.id==='restaurant') || {}; }
+  else if(col==='assign'){ S.assign = {}; rows.forEach(r=>{ if(r.staffId) S.assign[r.id]=r.staffId; }); }
+  else { S[col] = rows; }
+  if(col==='reviews') S.reviews.sort((a,b)=>b.createdAt-a.createdAt);
+  if(col==='staff') S.staff.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  if(col==='tables') S.tables.sort((a,b)=>(a.order||0)-(b.order||0));
+}
+let firstLoad = {};
+function onRows(col, rows, announce){
+  const before = col==='reviews' ? new Set(S.reviews.map(r=>r.id)) : null;
+  applyRows(col, rows);
+  firstLoad[col]=true;
+  if(API_MODE && col==='reviews') rows.forEach(r=>{ if(r.phone) S.dec[r.id]=r.phone; });
+  if(S.isAdmin && (col==='reviews'||col==='coupons')) decryptAll();
+  if(col==='config' && S.isAdmin) ensureAdminKey();
+  if(!S.ready && COLS.every(c=>firstLoad[c])) S.ready=true;
+  if(col==='reviews' && announce && S.ready){
+    const fresh = S.reviews.filter(r=>!before.has(r.id) && r.createdAt > Date.now()-120e3 && r.authorId!==S.me.id);
+    if(fresh.length && inAdmin()){ const r=fresh[0]; toast(`Nova avaliação ${r.stars}★ · ${r.tableLabel||'sem mesa'}${r.staffName?' · '+r.staffName:''}`); }
+  }
+  render();
+}
+function subscribe(col){
+  if(API_MODE){
+    const poll=async()=>{ try{ const j=await apiData(col); onRows(col,j.rows||[],true); }catch(e){ console.warn(e); firstLoad[col]=true; render(); } };
+    poll(); setInterval(()=>{ if(!document.hidden && (S.isAdmin || col!=='profiles')) poll(); }, S.isAdmin?6000:15000); return;
+  }
+  if(!DB){
+    const rows = Object.keys(localMem[col]).map(id=>Object.assign({id}, localMem[col][id]));
+    onRows(col, rows, false);
+    return;
+  }
+  const ref = DB.collection(col);
+  let got=false;
+  const poll = async()=>{ try{ const snap = await ref.get(); onRows(col, rowsOf(snap), true); }catch(e){ console.warn(e); firstLoad[col]=true; render(); } };
+  try{
+    if(typeof ref.onSnapshot==='function'){
+      ref.onSnapshot(snap=>{ got=true; onRows(col, rowsOf(snap), true); }, err=>{ console.warn(err); firstLoad[col]=true; render(); });
+      setTimeout(()=>{ if(!got && typeof ref.get==='function'){ poll(); setInterval(poll, 6000); } }, 4000);
+    } else { poll(); setInterval(poll, 5000); }
+  }catch(e){ console.warn(e); poll(); }
+}
+async function put(col, id, obj){
+  const row = Object.assign({}, obj, {id});
+  // atualização imediata na tela
+  const cur = col==='config' ? [S.cfg] : col==='assign' ? Object.keys(S.assign).map(k=>({id:k,staffId:S.assign[k]})) : S[col];
+  const next = cur.filter(r=>r && r.id!==id).concat([row]);
+  applyRows(col, next); render();
+  const clean = Object.assign({}, obj); delete clean.id;
+  if(API_MODE){ try{ await apiWrite(col,'put',id,clean); }catch(e){ console.warn(e); toast('Não consegui salvar. Entre de novo no painel.'); } return; }
+  if(!DB){ localMem[col][id]=clean; saveLocal(); return; }
+  try{ await DB.collection(col).doc(id).set(clean); }
+  catch(e){ console.warn(e); toast('Não consegui salvar. Seu acesso pode ser só de leitura.'); }
+}
+async function patch(col, id, fields){
+  const base = (S[col]||[]).find(r=>r.id===id);
+  if(!base) return;
+  const merged = Object.assign({}, base, fields);
+  const cur = S[col].filter(r=>r.id!==id).concat([merged]); applyRows(col, cur); render();
+  const clean = Object.assign({}, merged); delete clean.id;
+  if(API_MODE){ try{ await apiWrite(col,'patch',id,col==='reviews'&&!S.isAdmin?fields:clean); }catch(e){ console.warn(e); } return; }
+  if(!DB){ localMem[col][id]=clean; saveLocal(); return; }
+  try{ await DB.collection(col).doc(id).set(clean); }
+  catch(e){ console.warn(e); toast('Não consegui salvar. Seu acesso pode ser só de leitura.'); }
+}
+async function del(col, id){
+  if(col==='assign'){ delete S.assign[id]; }
+  else S[col] = S[col].filter(r=>r.id!==id);
+  render();
+  if(API_MODE){ try{ await apiWrite(col,'del',id,{}); }catch(e){ console.warn(e); toast('Não consegui remover.'); } return; }
+  if(!DB){ delete localMem[col][id]; saveLocal(); return; }
+  try{ await DB.collection(col).doc(id).delete(); }catch(e){ console.warn(e); toast('Não consegui remover.'); }
+}
+
+/* ============ Regras de negócio ============ */
+const R = () => Object.assign({name:'Café Terra', category:'Cafeteria', hood:'Pinheiros, São Paulo', baseUrl:BASE_URL, tags:DEFAULT_TAGS, googleUrl:'', googleMin:4.5, googleAudience:'good', googleLow:true, waTpl:DEFAULT_WA}, S.cfg);
+function googleLink(){ const v=(R().googleUrl||'').trim(); if(!v) return ''; if(/^https:\/\//i.test(v)) return v; if(/^[A-Za-z0-9_-]{10,}$/.test(v)) return 'https://search.google.com/local/writereview?placeid='+encodeURIComponent(v); return ''; }
+const DEFAULT_WA = 'Oi, {nome}! Aqui é do {restaurante}. Obrigado por avaliar a sua visita ({nota} de 5).\n\nVocê escreveu: “{avaliacao}”\n\n{resposta}\n\n{cupom}';
+const CP = () => Object.assign({on:true,benefit:'10% de desconto no próximo pedido',type:'unique',prefix:'REVIU',fixed:'',days:30,cool:30}, R().coupon||{});
+const fmtDate = t => { const d=new Date(t); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1); };
+const couponEligible = () => { const c=CP(); return c.on && (c.type==='fixed'?!!c.fixed:true) && !myReviews().some(r=>(r.couponId||r.couponFixed) && Date.now()-r.createdAt < c.cool*DAY) && !myCoupons().some(k=>k.restaurant===R().name && Date.now()-(k.at||0) < c.cool*DAY); };
+const restLogo=(size=44,r=14)=>{ const l=R().logo; return (l&&/^data:image\//.test(l)) ? `<img src="${l}" alt="${esc(R().name)}" style="width:${size}px;height:${size}px;border-radius:${r}px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none">` : `<span style="width:${size}px;height:${size}px;border-radius:${r}px;display:grid;place-items:center;color:#fff;background:var(--blue);flex:none">${ic('cup',Math.round(size*.5),1.8)}</span>`; };
+const sAv=(s,cls='')=> (s&&s.photo&&/^data:image\//.test(s.photo)) ? `<span class="avatar ${cls}" style="background:#eee"><img src="${s.photo}" alt="${esc(s.name)}" style="width:100%;height:100%;object-fit:cover"></span>` : `<span class="avatar ${cls}">${esc(initials(s?s.name:'?'))}</span>`;
+const inviteGoogle = score => !!googleLink() && (showGoogle(score) || R().googleLow!==false);
+function imgToData(file,size,square){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>{ const im=new Image(); im.onerror=rej; im.onload=()=>{ const c=document.createElement('canvas'), w=im.width, h=im.height; if(square){ const m=Math.min(w,h); c.width=c.height=size; c.getContext('2d').drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,size,size); } else { const k=Math.min(1,size/Math.max(w,h)); c.width=Math.max(1,Math.round(w*k)); c.height=Math.max(1,Math.round(h*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); } let d=square?c.toDataURL('image/jpeg',.82):c.toDataURL('image/png'); if(!square&&d.length>90000) d=c.toDataURL('image/jpeg',.85); res(d); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
+const showGoogle = score => { const r=R(); return !!googleLink() && (r.googleAudience==='all' || score>=Number(r.googleMin||4.5)); };
+const TAGS = () => { const t=R().tags; return Array.isArray(t)&&t.length?t:DEFAULT_TAGS; };
+const staffById = id => S.staff.find(s=>s.id===id);
+const tableById = id => S.tables.find(t=>t.id===id);
+const activeStaff = () => S.staff.filter(s=>s.active!==false);
+const needsReply = r => !r.reply && r.stars<=3 && !r.handled;
+function since(p){ const sd=startOfDay(); return p==='hoje'?sd : p==='7d'?sd-6*DAY : p==='30d'?sd-29*DAY : 0; }
+const inPeriod = (list,p) => list.filter(r=>r.createdAt>=since(p));
+function stats(list){
+  const n=list.length, sum=list.reduce((a,r)=>a+(r.score||r.stars),0);
+  const tagsPos={}, tagsNeg={};
+  list.forEach(r=>(r.tags||[]).forEach(t=>{ const m=r.stars>=4?tagsPos:tagsNeg; m[t]=(m[t]||0)+1; }));
+  const top = m => Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  const dist=[0,0,0,0,0,0]; list.forEach(r=>dist[r.stars]++);
+  const replied = list.filter(r=>r.reply && r.repliedAt);
+  const avgReply = replied.length ? replied.reduce((a,r)=>a+(r.repliedAt-r.createdAt),0)/replied.length : null;
+  return {n, avg:n?sum/n:0, pos:n?list.filter(r=>r.stars>=4).length/n:0, open:list.filter(needsReply).length, dist, tagsPos:top(tagsPos), tagsNeg:top(tagsNeg), avgReply};
+}
+function durWord(ms){ const m=Math.round(ms/60e3); if(m<60) return m+' min'; const h=m/60; if(h<24) return fmt1(h)+' h'; return fmt1(h/24)+' dias'; }
+const authorLabel = r => r.anon ? 'Anônimo' : (r.authorName||'Cliente');
+function staffForTable(tid){ const sid=S.assign[tid]; const s=sid&&staffById(sid); return s&&s.active!==false ? s : null; }
+
+/* ============ Rotas ============ */
+function route(){
+  const h = location.hash.slice(1);
+  if(h.startsWith('m-')) return {v:'flow', tableId:h.slice(2)};
+  if(h.startsWith('g-')) return {v:'flow', staffId:h.slice(2)};
+  if(h.startsWith('garcom-')) return {v:'waiter', staffId:h.slice(7)};
+  if(h.startsWith('painel')) return {v:'admin', sec:h.slice(7)||'geral'};
+  if(['inicio','avaliar','avaliacoes','perfil','restaurante'].includes(h)) return {v:'cust', tab:h};
+  return S.isAdmin && !h ? {v:'admin', sec:'geral'} : {v:'cust', tab:'inicio'};
+}
+const inAdmin = () => route().v==='admin';
+function go(h){ if(location.hash==='#'+h) render(); else location.hash=h; }
+window.addEventListener('hashchange', ()=>{ const r=route(); if(r.v!=='flow' && S.flow && !(S.flow.fromTab && r.tab==='avaliar')) S.flow=null; S.modal=null; S.confirm=null; window.scrollTo(0,0); render(); });
+
+/* ============ Toast ============ */
+let toastT=null;
+function toast(msg){ S.toast=msg; render(); clearTimeout(toastT); toastT=setTimeout(()=>{S.toast=null; render();}, 3200); }
+
+/* ============ Link / QR ============ */
+const baseUrl = () => API_MODE ? location.origin+'/'+SLUG : (R().baseUrl||'').replace(/#.*$/,'');
+const linkTable = id => baseUrl()+'#m-'+id;
+const linkStaff = id => baseUrl()+'#g-'+id;
+const linkWaiter = id => baseUrl()+'#garcom-'+id;
+function qrPath(url, box){
+  if(typeof qrcode!=='function') return {d:'', n:0};
+  const q=qrcode(0,'M'); q.addData(url); q.make(); const n=q.getModuleCount(); const u=box/(n+0); let d='';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d+=`M${(c*u).toFixed(2)} ${(r*u).toFixed(2)}h${u.toFixed(2)}v${u.toFixed(2)}h-${u.toFixed(2)}z`;
+  return {d, n};
+}
+function plateSvg(kind, id){
+  const rname = R().name, isT = kind==='table';
+  const t = isT ? tableById(id) : null, s = !isT ? staffById(id) : null;
+  const url = isT ? linkTable(id) : linkStaff(id);
+  const label = isT ? (t?t.label:'Mesa') : (s?s.name:'Atendente');
+  const sub = isT ? 'Código '+String(id).slice(0,8) : (s&&s.role||'Atendimento');
+  const head = isT ? 'Como foi sua experiência?' : 'Como foi seu atendimento?';
+  const qp = qrPath(url, 260);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 620" font-family="Outfit,Helvetica,Arial,sans-serif"><rect width="420" height="620" fill="#fff"/><rect x="0" y="0" width="420" height="10" fill="#2F55FF"/>
+<g transform="translate(40 34) scale(${46/LOGO_FULL.h})"><path fill-rule="evenodd" fill="#2F55FF" d="${LOGO_FULL.d}"/></g>
+<text x="40" y="150" font-size="34" font-weight="700" fill="#222">${esc(head.split(' ').slice(0,2).join(' '))}</text>
+<text x="40" y="190" font-size="34" font-weight="700" fill="#222">${esc(head.split(' ').slice(2).join(' '))}</text>
+<g transform="translate(80 220)"><rect x="-14" y="-14" width="288" height="288" rx="22" fill="#fff" stroke="#EBEBEB" stroke-width="2"/><path d="${qp.d}" fill="#222" transform="translate(0 0)"/></g>
+<text x="210" y="540" font-size="26" font-weight="700" fill="#2F55FF" text-anchor="middle">Avalie em segundos</text>
+<text x="210" y="575" font-size="20" fill="#6A6A6A" text-anchor="middle">${esc(label)} · ${esc(sub)}</text>
+<text x="210" y="602" font-size="15" fill="#6A6A6A" text-anchor="middle">${esc(rname)}</text></svg>`;
+}
+
+/* ============ Dados de exemplo ============ */
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+async function seedDemo(){
+  const rnd=rng(42), pick=a=>a[Math.floor(rnd()*a.length)];
+  const people=[['Juliana R.','jr'],['Marina S.','ms'],['Pedro H.','ph'],['Carla M.','cm'],['Bruno T.','bt'],['Fernanda L.','fl'],['Diego A.','da'],['Aline C.','ac']];
+  const staffDefs=[['Lucas','Barista',4.9],['Camila','Garçonete',4.7],['Rafael','Garçom',4.2],['Bianca','Atendente de balcão',4.5],['Tiago','Garçom',3.4]];
+  const staff=staffDefs.map((d,i)=>({id:uid('s'),name:d[0],role:d[1],bias:d[2],active:true,createdAt:Date.now()+i,demo:true}));
+  const tdefs=[['Mesa 1','Salão',0],['Mesa 2','Salão',1],['Mesa 3','Salão',1],['Mesa 4','Varanda',2],['Mesa 5','Varanda',2],['Mesa 6','Varanda',2],['Mesa 7','Salão',4],['Mesa 8','Salão',4],['Balcão 1','Balcão',0],['Balcão 2','Balcão',3]];
+  const tables=tdefs.map((d,i)=>({id:uid('t'),label:d[0],zone:d[1],order:i+1,sid:staff[d[2]].id,demo:true}));
+  const POS=['Coado perfeito e o barista explicou cada grão. Voltaria só pelo atendimento.','Ambiente lindo e tranquilo, ótimo para trabalhar.','Pão de queijo saiu quentinho e o atendimento foi impecável.','Rápido e simpático, mesmo com a casa cheia.','O melhor cappuccino do bairro.','Música boa, mesa limpinha. Amei.','Fui atendida com muito carinho, já virei cliente.'];
+  const NEG=['Esperei 25 minutos pelo pedido e ninguém avisou.','A mesa estava suja quando chegamos.','O café veio frio e tive que pedir de novo.','Preço alto para o tamanho da porção.','Atendimento distraído, precisei chamar três vezes.','Não trouxeram a conta e fiquei esperando bastante.'];
+  const MID=['Café bom, mas a mesa demorou para ser liberada.','Comida ok, o ambiente estava barulhento.'];
+  const POSTAGS=['Atendimento','Café','Ambiente','Rapidez','Limpeza','Comida','Música'], NEGTAGS=['Rapidez','Limpeza','Preço','Atendimento','Café'];
+  const reviews=[];
+  for(let i=0;i<76;i++){
+    const t=pick(tables), st=staff.find(s=>s.id===t.sid);
+    let stars=Math.round(st.bias+0.15+ (rnd()+rnd()+rnd()-1.5)*1.1); stars=Math.max(1,Math.min(5,stars));
+    const qa=QLIB.filter(q=>q.on).map(q=>({id:q.id,label:q.label,v:Math.max(1,Math.min(5,stars+Math.floor(rnd()*3)-1))}));
+    const score=Math.round(qa.reduce((a,b)=>a+b.v,0)/qa.length*10)/10; stars=Math.max(1,Math.min(5,Math.round(score)));
+    const age = Math.floor(Math.pow(rnd(),1.35)*30), ts = Date.now()-age*DAY-Math.floor(rnd()*10*3600e3)-3600e3*(age===0?0:0);
+    const createdAt = age===0 ? Date.now()-Math.floor(rnd()*6*3600e3)-120e3 : ts;
+    const person=pick(people), anon=rnd()<.15;
+    const nTags=1+Math.floor(rnd()*2), tagPool=stars>=4?POSTAGS:NEGTAGS, tags=[];
+    while(tags.length<nTags){ const g=pick(tagPool); if(!tags.includes(g)) tags.push(g); }
+    const comment = rnd()<.72 ? pick(stars>=4?POS:stars<=2?NEG:MID) : '';
+    const recent = Date.now()-createdAt < 2*DAY;
+    let reply=null, repliedAt=null, handled=false;
+    const first=person[0].split(' ')[0];
+    if(stars<=3){ if(!recent && rnd()<.7){ reply=`Poxa, ${first}, sentimos muito. Já conversamos com a equipe e queremos te receber de novo.`; repliedAt=createdAt+Math.floor((1+rnd()*5)*3600e3); handled=true; } }
+    else if(rnd()<.35){ reply=`Valeu por contar, ${first}! Passamos seu recado para ${st.name}.`; repliedAt=createdAt+Math.floor((.3+rnd()*4)*3600e3); }
+    reviews.push({id:uid('r'),createdAt,stars,score,answers:qa,tags,comment,anon,authorId:'demo-'+person[1],authorName:person[0],tableId:t.id,tableLabel:t.label,staffId:st.id,staffName:st.name,reply,repliedAt,handled,demo:true});
+  }
+  // garante alertas recentes para o Tiago
+  ['A mesa estava suja quando chegamos.','Esperei 25 minutos pelo pedido e ninguém avisou.'].forEach((c,i)=>{ const t=tables[6+i], st=staff[4]; reviews.push({id:uid('r'),createdAt:Date.now()-(i+1)*47*60e3,stars:i?1:2,tags:i?['Rapidez','Atendimento']:['Limpeza'],comment:c,anon:false,authorId:'demo-x'+i,authorName:i?'Renata P.':'Otávio B.',tableId:t.id,tableLabel:t.label,staffId:st.id,staffName:st.name,reply:null,repliedAt:null,handled:false,demo:true}); });
+  const jobs=[];
+  people.forEach((pp,i)=>jobs.push(()=>put('profiles','demo-'+pp[1],{name:pp[0],last4:String(1000+i*731).slice(-4),createdAt:Date.now()-(30-i*3)*DAY,lastSeen:Date.now()-i*DAY,demo:true})));
+  jobs.push(()=>put('config','restaurant',Object.assign({},R(),{demoSeeded:true})));
+  staff.forEach(s=>{ const o=Object.assign({},s); delete o.bias; jobs.push(()=>put('staff',s.id,o)); });
+  tables.forEach(t=>{ const o=Object.assign({},t); delete o.sid; jobs.push(()=>put('tables',t.id,o)); jobs.push(()=>put('assign',t.id,{staffId:t.sid,demo:true})); });
+  reviews.forEach(r=>jobs.push(()=>put('reviews',r.id,r)));
+  toast('Carregando dados de exemplo…');
+  for(let i=0;i<jobs.length;i+=8) await Promise.all(jobs.slice(i,i+8).map(f=>f()));
+  toast('Dados de exemplo carregados. Você pode limpar em Configurações.');
+}
+async function clearDemo(){
+  const jobs=[];
+  S.reviews.filter(r=>r.demo).forEach(r=>jobs.push(()=>del('reviews',r.id)));
+  S.staff.filter(r=>r.demo).forEach(r=>jobs.push(()=>del('staff',r.id)));
+  S.profiles.filter(r=>r.demo).forEach(r=>jobs.push(()=>del('profiles',r.id)));
+  S.tables.filter(r=>r.demo).forEach(r=>{ jobs.push(()=>del('tables',r.id)); jobs.push(()=>del('assign',r.id)); });
+  for(let i=0;i<jobs.length;i+=8) await Promise.all(jobs.slice(i,i+8).map(f=>f()));
+  toast('Exemplos removidos.');
+}
+
+/* ============ Privacidade: o WhatsApp do cliente só o restaurante consegue ler ============ */
+const b64 = u8 => { let b=''; u8.forEach(x=>b+=String.fromCharCode(x)); return btoa(b); };
+const RSA = {name:'RSA-OAEP', hash:'SHA-256'};
+async function encText(t){
+  const jwk=R().pub; if(!jwk||!window.crypto||!crypto.subtle) return '';
+  try{ const k=await crypto.subtle.importKey('jwk',jwk,RSA,false,['encrypt']); return b64(new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,new TextEncoder().encode(t)))); }catch(e){ console.warn(e); return ''; }
+}
+const adminPriv = () => { try{ return JSON.parse(localStorage.getItem('reviu-admin-key')||'null'); }catch(e){ return null; } };
+const keyState = () => R().pub ? (adminPriv() && adminPriv().n===R().pub.n ? 'ok' : 'missing') : 'none';
+let keyBusy=false;
+async function ensureAdminKey(){
+  if(API_MODE) return;
+  if(keyBusy||!S.isAdmin||!window.crypto||!crypto.subtle||R().pub) return; keyBusy=true;
+  try{
+    let priv=adminPriv();
+    if(!priv){ const kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']); priv=await crypto.subtle.exportKey('jwk',kp.privateKey); try{ localStorage.setItem('reviu-admin-key',JSON.stringify(priv)); }catch(e){} }
+    await put('config','restaurant',Object.assign({},S.cfg,{pub:{kty:'RSA',n:priv.n,e:priv.e,alg:'RSA-OAEP-256',ext:true}}));
+  }catch(e){ console.warn(e); }
+  keyBusy=false; decryptAll();
+}
+async function decryptAll(){
+  if(API_MODE) return;
+  const raw=adminPriv(); if(!raw||!window.crypto||!crypto.subtle) return;
+  let key; try{ key=await crypto.subtle.importKey('jwk',raw,RSA,false,['decrypt']); }catch(e){ return; }
+  const jobs=[]; S.reviews.forEach(r=>{ if(r.phoneEnc && S.dec[r.id]==null) jobs.push([r.id,r.phoneEnc]); }); S.coupons.forEach(c=>{ if(c.codeEnc && S.dec['c:'+c.id]==null) jobs.push(['c:'+c.id,c.codeEnc]); });
+  if(!jobs.length) return;
+  for(const [k,v] of jobs){ try{ const pt=await crypto.subtle.decrypt({name:'RSA-OAEP'},key,Uint8Array.from(atob(v),c=>c.charCodeAt(0))); S.dec[k]=new TextDecoder().decode(pt); }catch(e){ S.dec[k]=''; } }
+  render();
+}
+async function sha(str){ try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ let h=5381; for(const c of str) h=((h*33)^c.charCodeAt(0))>>>0; return h.toString(16).padStart(8,'0').repeat(8); } }
+const couponId = async code => 'k'+(await sha('coupon:'+String(code).trim().toUpperCase())).slice(0,24);
+function newCode(prefix){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r=new Uint8Array(5); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(r); else r.forEach((_,i)=>r[i]=Math.random()*255); return (String(prefix||'REVIU').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'REVIU')+'-'+[...r].map(x=>A[x%A.length]).join(''); }
+const myCoupons = () => { try{ return JSON.parse(localStorage.getItem('reviu-coupons-'+S.me.id)||'[]'); }catch(e){ return []; } };
+const saveMyCoupon = c => { try{ localStorage.setItem('reviu-coupons-'+S.me.id, JSON.stringify([Object.assign({at:Date.now()},c)].concat(myCoupons()).slice(0,20))); }catch(e){} };
+
+/* ============ WhatsApp: mensagem padrão ============ */
+function couponFor(r){
+  const c=S.coupons.find(x=>x.reviewId===r.id||(r.couponId&&x.id===r.couponId));
+  if(c){ const code=c.code||S.dec['c:'+c.id]; if(code) return {code,benefit:c.benefit,expiresAt:c.expiresAt,fixed:!!c.fixed}; }
+  if(r.couponFixed){ const k=CP(); return {code:k.fixed,benefit:k.benefit,fixed:true}; }
+  return null;
+}
+function waMessage(r, reply){
+  const cp=couponFor(r), first=((r.authorName||'').split(' ')[0])||'tudo bem';
+  const cupom = cp ? (cp.fixed ? `Use o código ${cp.code}: ${cp.benefit}.` : `Seu cupom: ${cp.code} (${cp.benefit}).${cp.expiresAt?' Válido até '+fmtDate(cp.expiresAt)+'.':''} Uso único.`) : '';
+  const av=(r.comment||'').length>200 ? r.comment.slice(0,197).trim()+'…' : (r.comment||'');
+  let t=(R().waTpl||DEFAULT_WA).replace(/\{nome\}/g,first).replace(/\{restaurante\}/g,R().name).replace(/\{nota\}/g,fmt1(r.score||r.stars)).replace(/\{data\}/g,fmtDate(r.createdAt)).replace(/\{atendente\}/g,r.staffName||'nossa equipe').replace(/\{avaliacao\}/g,av).replace(/\{resposta\}/g,reply||'').replace(/\{cupom\}/g,cupom);
+  t=t.split('\n').filter(l=>!/“”/.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return t;
+}
+const waHref = (r, reply) => S.dec[r.id] ? 'https://wa.me/55'+S.dec[r.id]+'?text='+encodeURIComponent(waMessage(r,reply)) : '';
+
+/* ============ Login do cliente: celular + nome, perfil criado na hora ============ */
+const digitsOf = v => String(v||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'').replace(/^0+/,'').slice(0,11);
+const fmtPhone = d => { d=(d||'').slice(0,11); if(d.length<=2) return d?'('+d:''; if(d.length<=6) return '('+d.slice(0,2)+') '+d.slice(2); if(d.length<=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6); return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7); };
+async function phoneId(d){
+  const str='reviu:'+d;
+  try{ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return 'p'+[...new Uint8Array(buf)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+  catch(e){ let h1=5381,h2=52711; for(const c of str){ h1=((h1*33)^c.charCodeAt(0))>>>0; h2=((h2*31)^c.charCodeAt(0))>>>0; } return 'p'+h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0'); }
+}
+async function getDoc(col,id){
+  if(API_MODE){ try{ const j=await apiData(col,'&id='+encodeURIComponent(id)); return j.doc?Object.assign({id},j.doc):null; }catch(e){ return null; } }
+  if(!DB) return localMem[col][id] ? Object.assign({id}, localMem[col][id]) : null;
+  try{
+    const snap = await DB.collection(col).doc(id).get();
+    const ex = snap && (typeof snap.exists==='function' ? snap.exists() : snap.exists);
+    const data = snap && (typeof snap.data==='function' ? snap.data() : snap.data);
+    if(ex===false || !data) return null;
+    return Object.assign({id}, data);
+  }catch(e){ console.warn(e); return null; }
+}
+function saveSession(){ try{ localStorage.setItem('reviu-session', JSON.stringify(S.me)); }catch(e){} }
+let lookupTok=0;
+async function lookupPhone(){
+  const L=S.login, d=digitsOf(L.phone);
+  if(d.length<10){ L.found=null; L.looked=''; return; }
+  if(L.looked===d) return;
+  L.looked=d; L.found=null; const tok=++lookupTok;
+  const id=await phoneId(d), prof=await getDoc('profiles',id);
+  if(tok!==lookupTok) return;
+  L.found = prof ? {name:prof.name} : false; render();
+}
+async function doLogin(){
+  const L=S.login, d=digitsOf(L.phone), name=(L.name||'').trim().replace(/\s+/g,' ').slice(0,60);
+  L.err='';
+  if(d.length<10){ L.err='Confira o celular. Use DDD + número.'; render(); return; }
+  L.busy=true; render();
+  const id=await phoneId(d); let prof=await getDoc('profiles',id); const isNew=!prof;
+  if(isNew){
+    if(name.length<2){ L.busy=false; L.err='Como podemos te chamar?'; render(); return; }
+    prof={name,last4:d.slice(-4),createdAt:Date.now(),lastSeen:Date.now()};
+  } else prof=Object.assign({},prof,{lastSeen:Date.now(),last4:d.slice(-4)});
+  const rec=Object.assign({},prof); delete rec.id;
+  await put('profiles',id,rec);
+  S.me={id,name:prof.name,last4:d.slice(-4),phone:d}; saveSession();
+  L.busy=false; L.phone=''; L.name=''; L.found=null; L.looked='';
+  render();
+  toast(isNew ? `Pronto, ${prof.name.split(' ')[0]}! Seu perfil foi criado.` : `Que bom te ver de novo, ${prof.name.split(' ')[0]}!`);
+}
+function logout(){ S.me={id:'',name:'',last4:'',phone:''}; try{ localStorage.removeItem('reviu-session'); }catch(e){} S.flow=null; S.my.filter='all'; go('inicio'); }
+function viewLogin(){
+  const L=S.login, d=digitsOf(L.phone), f=L.found, known=f&&f.name, isNew=d.length>=10&&f===false;
+  const ok = d.length>=10 && !L.busy && (known || (isNew && L.name.trim().length>=2));
+  return `<div class="shell"><div class="screen" style="padding-top:26px;gap:18px">
+  <div class="topbar"><div class="brand">${logoFull(28)}</div></div>
+  <div style="margin-top:14px"><h1 class="h1">Conte como foi.</h1><p class="sub" style="margin-top:6px;font-size:15px">Entre com seu celular. Na próxima vez você já cai direto no app.</p></div>
+  <div class="stack" style="gap:12px">
+    <div class="fld"><label for="loginPhone">Seu celular</label><input class="field" id="loginPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" value="${esc(fmtPhone(d))}" style="border-radius:999px;height:48px"></div>
+    ${known?`<div class="who-row"><span class="avatar">${esc(initials(f.name))}</span><div><div class="mini">Que bom te ver de novo</div><b>${esc(f.name)}</b></div></div>`:''}
+    ${isNew?`<div class="fld"><label for="loginName">Como podemos te chamar?</label><input class="field" id="loginName" autocomplete="given-name" placeholder="Seu nome" maxlength="60" value="${esc(L.name)}" style="border-radius:999px;height:48px"><small class="mini">É o primeiro acesso por este número. Criamos seu perfil agora.</small></div>`:''}
+    ${L.err?`<p style="color:var(--bad)" role="alert">${esc(L.err)}</p>`:''}
+    <button class="btn btn-primary" data-a="login" ${ok?'':'disabled'}>${L.busy?'Entrando…':known?'Entrar':'Continuar'}</button>
+  </div>
+  <p class="mini" style="margin-top:auto">Usamos seu número só para identificar suas avaliações e mostrar as respostas do restaurante.</p>
+  ${S.isAdmin?`<button class="link" data-a="nav" data-to="painel" style="text-align:left">Voltar ao painel do restaurante</button>`:''}
+  </div></div>`;
+}
+
+/* ============ Cliente ============ */
+function custNav(tab){
+  const items=[['inicio','Início','home'],['avaliar','Avaliar','scan'],['avaliacoes','Avaliações','chat'],['perfil','Perfil','user']];
+  return `<nav class="tabbar" aria-label="Principal">${items.map(([k,l,i])=>`<button class="tab ${tab===k?'on':''}" data-a="nav" data-to="${k}" ${tab===k?'aria-current="page"':''}>${ic(i,22,tab===k?2.2:1.8)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+const myReviews = () => S.reviews.filter(r=>r.authorId===S.me.id);
+function newReplies(){ let seen=0; try{ seen=+localStorage.getItem('reviu-seen-'+S.me.id)||0; }catch(e){} return myReviews().filter(r=>r.reply && (r.repliedAt||0)>seen).length; }
+function markSeen(){ try{ localStorage.setItem('reviu-seen-'+S.me.id, String(Date.now())); }catch(e){} }
+function firstName(){ return (S.me.name||'').split(' ')[0]; }
+
+function viewHome(){
+  const r=R(), mine=myReviews(), last=mine[0], todayMine = mine.find(x=>x.createdAt>=startOfDay());
+  const nr=newReplies();
+  return `<div class="screen has-tab">
+  <div class="topbar"><div class="brand">${logoFull(28)}</div>
+  <button class="iconbtn" data-a="nav" data-to="avaliacoes" aria-label="Notificações${nr?`, ${nr} novas`:''}">${ic('bell',22)}${nr?'<span class="dot"></span>':''}</button></div>
+  <div><p class="greet">Olá${firstName()?', '+esc(firstName()):''}</p><h1 class="h1">Como foi seu dia?</h1></div>
+  <section class="hero"><div class="row"><h2>Esteve em algum lugar hoje?</h2><span>${logoMark('#fff','#2F55FF',36)}</span></div>
+  <p>Aponte a câmera do celular para o QR code da mesa e conte como foi.</p>
+  <button class="btn btn-white" data-a="nav" data-to="avaliar">${ic('scan',18,2.2)} Ler QR code</button></section>
+  <div class="sechead"><h2 class="h2">Visitados recentemente</h2></div>
+  <button class="card venue" data-a="nav" data-to="restaurante">${restLogo(52,15)}<span class="grow"><span class="t" style="display:block">${esc(r.name)}</span><span class="s">${todayMine?'Hoje':last?dayWord(last.createdAt):'Perto de você'} · ${esc((r.hood||'').split(',')[0])}</span></span>
+  ${todayMine?`<span class="score">${star(20)} ${todayMine.stars},0</span>`:`<span class="btn btn-primary btn-sm" data-a="start-flow" style="pointer-events:auto">Avaliar</span>`}</button>
+  </div>${custNav('inicio')}`;
+}
+function viewRestaurant(){
+  const r=R(), st=stats(S.reviews), top=st.tagsPos.slice(0,3);
+  const pub = S.reviews.find(x=>x.stars>=4 && x.comment && !x.anon);
+  return `<div class="screen has-tab" style="padding-top:0;gap:18px">
+  <div style="margin:0 -18px;height:150px;background:linear-gradient(135deg,#2F55FF,#6C86FF);position:relative;display:grid;place-items:center;color:#fff">${ic('cup',56,1.3)}
+  <button class="iconbtn" style="position:absolute;top:18px;left:20px;background:#fff" data-a="nav" data-to="inicio" aria-label="Voltar">${ic('back',22)}</button></div>
+  <div><h1 class="h1">${esc(r.name)}</h1><p class="sub" style="display:flex;gap:6px;align-items:center;margin-top:6px">${ic('pin',18)} ${esc(r.category)} · ${esc(r.hood)}</p></div>
+  <div class="card" style="display:flex;gap:16px;align-items:center;border-radius:26px;padding:18px 22px"><span style="font-size:36px;font-weight:700;letter-spacing:-1px">${st.n?fmt1(st.avg):'–'}</span><div>${stars(st.avg,22)}<div class="sub">${st.n} avaliações</div></div></div>
+  ${top.length?`<h2 class="h2" style="font-size:17px">O que mais elogiam</h2><div class="tags" style="gap:10px">${top.map(([t,n])=>`<span class="pill">${esc(t)} <b class="num">${n}</b></span>`).join('')}</div>`:''}
+  ${S.staff.filter(x=>x.active!==false).length?`<h2 class="h2" style="font-size:17px">Quem atende você</h2><div style="display:flex;gap:14px;flex-wrap:wrap">${S.staff.filter(x=>x.active!==false).slice(0,12).map(x=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;text-align:center">${sAv(x,'lg')}<b style="font-size:12px">${esc(x.name.split(' ')[0])}</b><span class="mini" style="font-size:10.5px">${esc(x.role||'')}</span></div>`).join('')}</div>`:''}
+  ${pub?`<div class="quote"><div class="who"><span>${esc(pub.authorName)}</span>${stars(pub.stars,16)}</div><p>${esc(pub.comment)}</p></div>`:''}
+  <div style="position:sticky;bottom:96px"><button class="btn btn-primary" data-a="start-flow">Avaliar minha experiência</button></div></div>${custNav('inicio')}`;
+}
+function viewEnterCode(){
+  return `<div class="screen has-tab"><div class="topbar"><h1 class="h1" style="font-size:27px">Avaliar</h1></div>
+  <div class="hero"><h2>Use a câmera do celular</h2><p>Aponte para o QR code da plaquinha na mesa. A avaliação abre sozinha e já vai para quem te atendeu.</p></div>
+  <div class="stack"><h2 class="h2" style="font-size:16px">Sem câmera? Digite o código da mesa</h2>
+  <p class="sub">O código fica escrito embaixo do QR code.</p>
+  <input class="field" id="codeInput" placeholder="Ex.: ab3k9" autocapitalize="off" autocomplete="off" value="${esc(S.drafts.code||'')}" style="border-radius:999px;height:48px">
+  ${S.drafts.codeErr?`<p style="color:var(--bad)">${esc(S.drafts.codeErr)}</p>`:''}
+  <button class="btn btn-primary" data-a="code-go">Continuar</button>
+  <button class="btn btn-soft" data-a="start-flow">Avaliar sem informar a mesa</button></div></div>${custNav('avaliar')}`;
+}
+function flowStaff(){
+  const f=S.flow; if(f.staffPick==='none') return null;
+  if(f.staffPick) return staffById(f.staffPick)||null;
+  if(f.staffId) return staffById(f.staffId)||null;
+  if(f.tableId) return staffForTable(f.tableId);
+  return null;
+}
+async function saveQs(list){ await put('config','restaurant',Object.assign({},S.cfg,{questions:list})); }
+async function saveQ(id,fn){ await saveQs(questionsAll().map(q=>q.id===id?Object.assign({},q,fn(q)):q)); }
+function autoNext(f){ const stp=f.step; clearTimeout(window.__flowT); window.__flowT=setTimeout(()=>{ if(S.flow===f && f.step===stp && f.step<=activeQs().length){ f.step++; render(); window.scrollTo(0,0); } },340); }
+function startFlow(init={}){
+  S.flow=Object.assign({step:1,answers:{},tags:[],comment:'',anon:false,phone:S.me.phone||'',name:S.me.name||'',tableId:null,staffId:null,staffPick:null,fromTab:true,key:location.hash},init);
+  S.drafts.codeErr='';
+}
+function flowScore(){ const f=S.flow, vals=activeQs().filter(isStars).map(q=>f.answers[q.id]).filter(Boolean); return vals.length ? vals.reduce((x,y)=>x+y,0)/vals.length : 0; }
+function canNext(){ const f=S.flow, q=activeQs()[f.step-1]; return !q || !reqd(q) || answered(q,f.answers[q.id]); }
+function viewFlow(){
+  const f=S.flow, r=R(), tbl=f.tableId&&tableById(f.tableId), stf=flowStaff(), qs=activeQs(), nQ=qs.length, total=nQ+2, sc=flowScore();
+  if(f.step>total){
+    const cpn=f.coupon, sd=digitsOf(S.me.phone), selfWa=(cpn&&sd.length>=10)?'https://wa.me/55'+sd+'?text='+encodeURIComponent(`Meu cupom do ${r.name}: ${cpn.code}. ${cpn.benefit}.${cpn.expiresAt?' Válido até '+fmtDate(cpn.expiresAt)+'.':''}`):'';
+    const mine=f.sent, g=googleLink(), askG=showGoogle(mine.score), low=!askG && inviteGoogle(mine.score);
+    return `<div class="screen"><div class="done">${appIcon(84)}<h1 class="h1">Valeu por contar!</h1><p class="sub" style="font-size:15px">A equipe do ${esc(r.name)} já recebeu sua avaliação${stf?`, e ${esc(stf.name)} vai ver o seu recado`:''}.</p>
+    <div class="card" style="width:100%;text-align:left"><div class="venue">${restLogo(44,14)}<span class="grow"><span class="t" style="display:block">${esc(r.name)}</span><span class="s">Sua nota · <b class="num" style="color:var(--ink)">${fmt1(mine.score)}</b></span></span>${stars(mine.score,16)}</div>
+    ${mine.tags.length?`<div class="tags" style="margin-top:12px">${mine.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}</div>
+    ${cpn?`<div class="card" style="width:100%;text-align:left;border:1.5px dashed var(--blue);display:flex;flex-direction:column;gap:6px"><span class="mini" style="color:var(--blue);font-weight:700;letter-spacing:.5px">SEU CUPOM</span><b class="num" style="font-size:26px;letter-spacing:1px;color:var(--blue)">${esc(cpn.code)}</b><span>${esc(cpn.benefit)}</span><span class="mini">${cpn.fixed?'':'Uso único · '}${cpn.expiresAt?'válido até '+fmtDate(cpn.expiresAt):''}</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn btn-line btn-xs" data-a="copy-coupon">Copiar código</button>${selfWa?`<a class="btn btn-primary btn-xs" href="${esc(selfWa)}" target="_blank" rel="noopener">Salvar no meu WhatsApp</a>`:''}</div></div>`:''}
+    ${askG?`<div class="card" style="width:100%;text-align:left;background:var(--blue-tint);border-color:#D5DEFF;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Curtiu? Conta pra mais gente.</b><span class="sub">Seu texto já está pronto. É só copiar e colar na sua avaliação do Google. Leva 1 minuto.</span>${mine.comment?`<div style="background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);text-align:left;max-height:7.5em;overflow:auto">${esc(mine.comment)}</div>`:''}${mine.comment?`<button class="btn btn-line" data-a="copy-comment">Copiar meu texto</button>`:''}<a class="btn btn-primary" href="${esc(g)}" target="_blank" rel="noopener" data-a="google-go">Avaliar no Google</a></div>`:''}
+    ${low?`<div class="card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Quer contar também no Google?</b><span class="sub">Se preferir, você pode deixar sua opinião lá. Seu texto já está pronto para copiar.</span>${mine.comment?`<button class="btn btn-line" data-a="copy-comment">Copiar meu texto</button>`:''}<a class="btn btn-line" href="${esc(g)}" target="_blank" rel="noopener" data-a="google-go">Avaliar no Google</a></div>`:''}</div>
+    <div class="footer-actions"><button class="btn btn-primary" data-a="nav" data-to="inicio">Voltar ao início</button><button class="btn btn-soft" data-a="nav" data-to="avaliacoes">Ver minhas avaliações</button></div></div>`;
+  }
+  const head = `<div class="flowtop"><button class="iconbtn" data-a="flow-back" aria-label="Voltar">${ic('back',20)}</button><div class="bars" style="grid-template-columns:repeat(${total},1fr)">${Array.from({length:total},(_,i)=>`<i class="${i+1<=f.step?'on':''}"></i>`).join('')}</div><span class="count num">${f.step}/${total}</span></div>`;
+  const venue = `<div class="venue"><span class="grow"><span class="t" style="font-size:15px;display:block">${esc(r.name)}</span><span class="s">${tbl?esc(tbl.label)+' · ':''}${esc(r.category)} · ${esc((r.hood||'').split(',')[0])}</span></span>${restLogo(34,10)}</div>`;
+  if(f.step<=nQ){
+    const q=qs[f.step-1], a=f.answers[q.id], req=reqd(q);
+    const next = `<div class="footer-actions">${!req?`<button class="btn btn-soft" data-a="flow-skip">Pular</button>`:''}<button class="btn btn-primary" data-a="flow-next" ${canNext()?'':'disabled'}>Continuar</button></div>`;
+    const teaser = (f.step===1 && couponEligible()) ? `<div class="note" style="background:var(--blue-tint);color:var(--blue);font-weight:500">Avalie e ganhe: ${esc(CP().benefit)}</div>` : '';
+    if(isStars(q)){ const cur=a||0; return `<div class="screen">${head}${venue}${teaser}<h1 class="h1">${esc(q.ask||q.label)}</h1>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px"><div class="bigstars" role="radiogroup" aria-label="${esc(q.label)}">${[1,2,3,4,5].map(i=>`<button class="${i<=cur?'on':''}" role="radio" aria-checked="${cur===i}" aria-label="${i} ${i>1?'estrelas':'estrela'}" data-a="flow-star" data-n="${i}">${star(50)}</button>`).join('')}</div><div class="verdict" aria-live="polite">${cur?LABELS[cur]:'Toque numa estrela'}</div></div>${next}</div>`; }
+    if(q.type==='choice'){ const sel=a||[]; return `<div class="screen">${head}${venue}<div><h1 class="h1">${esc(q.ask||q.label)}</h1><p class="sub" style="font-size:15px;margin-top:6px">${q.multi?'Escolha quantos quiser.':'Escolha uma opção.'}</p></div>
+      <div class="chips">${(q.options||[]).map((o,i)=>`<button class="chip ${sel.includes(o.t)?'on':''}" data-a="flow-opt" data-i="${i}" aria-pressed="${sel.includes(o.t)}">${sel.includes(o.t)?ic('check',16,2.6):''}${esc(o.t)}</button>`).join('')}</div>${next}</div>`; }
+    return `<div class="screen">${head}${venue}<div><h1 class="h1">${esc(q.ask||q.label)}</h1>${req?'':'<p class="sub" style="font-size:15px;margin-top:6px">Opcional.</p>'}</div>
+      <textarea class="field" id="flowQText" placeholder="Escreva aqui" maxlength="400" style="min-height:120px">${esc(a||'')}</textarea>${next}</div>`;
+  }
+  if(f.step===nQ+1) return `<div class="screen">${head}${venue}<div style="display:flex;gap:10px;align-items:center;color:var(--blue);font-weight:700">${stars(sc,20)} <span class="num">${fmt1(sc)}</span></div>
+  <div><h1 class="h1">${sc>=4?'O que mais marcou?':'O que podemos melhorar?'}</h1><p class="sub" style="font-size:15px;margin-top:6px">Escolha quantos quiser.</p></div>
+  <div class="chips">${TAGS().map(t=>`<button class="chip ${f.tags.includes(t)?'on':''}" data-a="flow-tag" data-t="${esc(t)}" aria-pressed="${f.tags.includes(t)}">${f.tags.includes(t)?ic('check',16,2.6):''}${esc(t)}</button>`).join('')}</div>
+  <div class="footer-actions"><button class="btn btn-primary" data-a="flow-next">Continuar</button></div></div>`;
+  const staffList = activeStaff();
+  return `<div class="screen">${head}${venue}<div><h1 class="h1">Quer contar mais?</h1><p class="sub" style="font-size:15px;margin-top:6px">${f.comment?'Montamos este texto com as suas respostas. Edite como quiser.':'Opcional. A equipe lê tudo.'}</p></div>
+  <textarea class="field" id="flowComment" placeholder="${sc>=4?'O que você mais gostou?':'Conta pra gente o que aconteceu.'}" style="min-height:150px">${esc(f.comment)}</textarea>
+  ${staffList.length?`<div class="who-row">${stf?`${sAv(stf)}<div style="flex:1;min-width:0"><div class="mini">Atendido por</div><b>${esc(stf.name)}</b></div>`:`<div style="flex:1"><b>Quem te atendeu?</b><div class="mini">Assim o elogio chega na pessoa certa.</div></div>`}
+  <select id="flowStaff" data-f="flow-staff" aria-label="Quem atendeu você" style="border:1.5px solid #fff;border-radius:999px;padding:8px 10px;background:#fff;max-width:140px"><option value="">${stf?'Trocar':'Escolher'}</option>${staffList.map(s=>`<option value="${s.id}" ${stf&&stf.id===s.id?'disabled':''}>${esc(s.name)}</option>`).join('')}<option value="none">Não sei</option></select></div>`:''}
+  ${f.anon?`<p class="mini">No modo anônimo não há resposta pelo WhatsApp nem cupom.</p>`:`<div class="fld"><label for="flowPhone">Seu WhatsApp</label><input class="field" id="flowPhone" type="tel" inputmode="tel" placeholder="(11) 91234-5678" value="${esc(fmtPhone(digitsOf(f.phone)))}" style="border-radius:999px;height:46px"><small class="mini">${couponEligible()?'Você recebe seu cupom e a resposta do restaurante por lá.':'A resposta do restaurante chega por lá.'}</small></div>`}
+  <button class="toggle ${f.anon?'on':''}" data-a="flow-anon" role="switch" aria-checked="${f.anon}"><span style="color:var(--ink)">${ic('lock',22)}</span><span class="tx"><b>Avaliar como anônimo</b><span class="sub">Seu nome não aparece</span></span><span class="sw ${f.anon?'on':''}"></span></button>
+  <div class="footer-actions"><button class="btn btn-primary" data-a="flow-submit" ${f.sending?'disabled':''}>Enviar avaliação</button></div></div>`;
+}
+async function submitFlow(){
+  const f=S.flow, qs=activeQs(); const score=Math.round(flowScore()*100)/100;
+  if(f.sending||!score) return; f.sending=true; render();
+  const stf=flowStaff(), tbl=f.tableId&&tableById(f.tableId);
+  const name = S.me.name || '';
+  const lastInit = name.split(/\s+/)[1] ? ' '+name.split(/\s+/)[1][0].toUpperCase()+'.' : '';
+  const answers = qs.filter(q=>answered(q,f.answers[q.id])).map(q=>({id:q.id,label:q.label,type:q.type||'stars',v:f.answers[q.id]}));
+  const id=uid('r'); const digits=digitsOf(f.phone), phoneOk=!f.anon && digits.length>=10; let coupon=null; const cp=CP();
+  const rev={createdAt:Date.now(),stars:Math.max(1,Math.min(5,Math.round(score))),score,answers,tags:f.tags,comment:(f.comment||'').trim(),anon:f.anon,
+    authorId:S.me.id,authorName:name?name.split(/\s+/)[0]+lastInit:'Cliente',
+    tableId:tbl?tbl.id:null,tableLabel:tbl?tbl.label:null,staffId:stf?stf.id:null,staffName:stf?stf.name:null,
+    reply:null,repliedAt:null,handled:false,googleInvited:inviteGoogle(score),googleClicked:false};
+  if(API_MODE){
+    let res; try{ res=await api('review?v='+encodeURIComponent(SLUG),{review:rev,phone:phoneOk?digits:''}); }catch(e){ console.warn(e); S.flow=Object.assign({},f,{sending:false}); toast('Não consegui enviar agora. Tente de novo.'); render(); return; }
+    if(phoneOk){ S.me.phone=digits; saveSession(); }
+    Object.assign(rev,{id:res.id,createdAt:res.createdAt,tableLabel:res.tableLabel||rev.tableLabel,staffId:res.staffId||rev.staffId,staffName:res.staffName||rev.staffName});
+    coupon=res.coupon||null; if(coupon) saveMyCoupon(Object.assign({restaurant:R().name,reviewId:res.id},coupon));
+    S.reviews=[Object.assign({},rev)].concat(S.reviews.filter(x=>x.id!==res.id));
+    S.flow=Object.assign({},f,{step:qs.length+3,sending:false,sent:rev,sentId:res.id,coupon}); render(); return;
+  }
+  if(phoneOk){ rev.phoneEnc=await encText(digits); S.me.phone=digits; saveSession(); }
+  if(phoneOk && couponEligible()){
+    const base={benefit:cp.benefit,expiresAt:Date.now()+(+cp.days||30)*DAY};
+    if(cp.type==='fixed'){ rev.couponFixed=true; coupon=Object.assign({code:cp.fixed,fixed:true},base); }
+    else { const code=newCode(cp.prefix), cid=await couponId(code); await put('coupons',cid,{reviewId:id,authorId:S.me.id,authorName:rev.authorName,benefit:cp.benefit,createdAt:Date.now(),expiresAt:base.expiresAt,tail:code.slice(-4),codeEnc:await encText(code),usedAt:null}); rev.couponId=cid; coupon=Object.assign({code},base); }
+    saveMyCoupon(Object.assign({restaurant:R().name,reviewId:id},coupon));
+  }
+  await put('reviews',id,rev);
+  S.flow=Object.assign({},f,{step:qs.length+3,sending:false,sent:rev,sentId:id,coupon});
+  render();
+}
+function viewMine(){
+  const list=myReviews().filter(r=>S.my.filter==='all'||r.reply);
+  const r0=R();
+  return `<div class="screen has-tab"><h1 class="h1" style="font-size:27px">Minhas avaliações</h1>
+  <div class="seg"><button class="${S.my.filter==='all'?'on':''}" data-a="my-filter" data-v="all">Todas</button><button class="${S.my.filter==='reply'?'on':''}" data-a="my-filter" data-v="reply">Com resposta</button></div>
+  ${myCoupons().length?`<div class="stack" style="gap:8px"><b style="font-size:15px">Meus cupons</b>${myCoupons().map(c=>`<div class="card" style="border:1.5px dashed var(--blue);padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="num" style="color:var(--blue);font-size:19px;letter-spacing:.5px">${esc(c.code)}</b><span class="mini">${c.expiresAt?'até '+fmtDate(c.expiresAt):''}</span></div><div class="mini" style="margin-top:2px">${esc(c.restaurant||'')} · ${esc(c.benefit)}${c.fixed?'':' · uso único'}</div></div>`).join('')}</div>`:''}
+  ${list.length?list.map(r=>`<div class="card stack" style="border-radius:26px"><div class="venue">${restLogo(44,14)}<span class="grow"><span class="t" style="display:block">${esc(r0.name)}</span><span class="s">${esc(dayWord(r.createdAt))}</span></span>${stars(r.stars,16)}</div>
+  ${r.comment?`<p>${esc(r.comment)}</p>`:''}${r.tags&&r.tags.length?`<div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+  ${r.reply?`<div class="reply"><b>Resposta de ${esc(r0.name)}</b><span>${esc(r.reply)}</span></div>`:''}</div>`).join(''):`<div class="empty">${S.my.filter==='all'?'Você ainda não avaliou nada por aqui.':'Nenhuma resposta ainda. Quando a equipe responder, aparece aqui.'}</div>`}
+  </div>${custNav('avaliacoes')}`;
+}
+function viewProfile(){
+  const mine=myReviews(), ed=S.profileEdit;
+  return `<div class="screen has-tab"><h1 class="h1">Perfil</h1>
+  <div class="card" style="display:flex;gap:14px;align-items:center"><span class="avatar lg">${esc(initials(S.me.name||'?'))}</span><div style="min-width:0;flex:1"><b style="font-size:17px">${esc(S.me.name)}</b><div class="sub">Celular com final ${esc(S.me.last4||'····')}</div><div class="sub">${mine.length} ${mine.length===1?'avaliação':'avaliações'}</div></div></div>
+  ${ed?`<div class="fld"><label for="profName">Seu nome</label><input class="field" id="profName" maxlength="60" value="${esc(S.me.name)}" style="border-radius:999px;height:48px"></div><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" data-a="profile-save">Salvar</button><button class="btn btn-soft btn-sm" data-a="profile-edit">Cancelar</button></div>`
+  :`<button class="btn btn-soft" data-a="profile-edit">Editar nome</button>`}
+  ${S.live?'':`<div class="note">Modo de demonstração: as avaliações ficam só neste aparelho.</div>`}
+  ${S.isAdmin?`<button class="btn btn-primary" data-a="nav" data-to="painel">Abrir painel do restaurante</button>`:''}
+  <button class="btn btn-line" data-a="logout">Sair</button>
+  <p class="sub">Reviu · Conte como foi.</p></div>${custNav('perfil')}`;
+}
+
+/* ============ Garçom ============ */
+function viewWaiter(){
+  const rt=route(), s=staffById(rt.staffId);
+  if(!s) return `<div class="shell"><div class="screen"><div class="empty">Não encontrei esse perfil. Peça um link novo ao gerente.</div></div></div>`;
+  const mine=S.reviews.filter(r=>r.staffId===s.id), st=stats(mine), todayN=mine.filter(r=>r.createdAt>=startOfDay()).length;
+  const my=S.tables.filter(t=>S.assign[t.id]===s.id), free=S.tables.filter(t=>S.assign[t.id]!==s.id);
+  return `<div class="shell"><div class="screen" style="padding-bottom:40px">
+  <div class="topbar"><div class="brand">${logoFull(26)}</div><span class="live"><i></i>Ao vivo</span></div>
+  <div style="display:flex;gap:14px;align-items:center">${sAv(s,'lg')}<div><p class="sub">Olá,</p><h1 class="h1" style="font-size:25px">${esc(s.name)}</h1></div></div>
+  <div class="grid3" style="grid-template-columns:repeat(3,1fr);gap:10px"><div class="kpi" style="padding:14px"><span class="l">Nota</span><span class="v" style="font-size:23px">${st.n?fmt1(st.avg):'–'}</span></div><div class="kpi" style="padding:14px"><span class="l">Hoje</span><span class="v" style="font-size:23px">${todayN}</span></div><div class="kpi" style="padding:14px"><span class="l">Total</span><span class="v" style="font-size:23px">${st.n}</span></div></div>
+  <div class="stack"><h2 class="h2" style="font-size:16px">Minhas mesas agora</h2>
+  <div class="tags">${my.length?my.map(t=>`<button class="chip on" data-a="waiter-release" data-id="${t.id}" aria-label="Liberar ${esc(t.label)}">${esc(t.label)} ✕</button>`).join(''):'<span class="sub">Você ainda não assumiu nenhuma mesa.</span>'}</div>
+  ${free.length?`<p class="mini">Toque para assumir:</p><div class="tags">${free.map(t=>`<button class="chip" data-a="waiter-take" data-id="${t.id}" style="padding:9px 16px;font-size:12px">${esc(t.label)}${S.assign[t.id]&&staffById(S.assign[t.id])?`<span class="mini"> · ${esc(staffById(S.assign[t.id]).name)}</span>`:''}</button>`).join('')}</div>`:''}</div>
+  <button class="btn btn-line" data-a="qr-open" data-kind="staff" data-id="${s.id}">${ic('qr',22)} Meu QR code</button>
+  <h2 class="h2" style="font-size:16px">Avaliações para mim</h2>
+  ${mine.length?mine.slice(0,15).map(r=>`<div class="quote"><div class="who"><span>${esc(authorLabel(r))}</span>${stars(r.stars,16)}</div>${r.comment?`<p>${esc(r.comment)}</p>`:''}${r.tags&&r.tags.length?`<div class="tags">${r.tags.map(t=>`<span class="tag" style="font-size:11px;padding:4px 10px">${esc(t)}</span>`).join('')}</div>`:''}<span class="mini">${esc(when(r.createdAt))}${r.tableLabel?' · '+esc(r.tableLabel):''}</span></div>`).join(''):`<div class="empty">Quando alguém te avaliar, aparece aqui.</div>`}
+  </div></div>`;
+}
+
+/* ============ Painel ============ */
+const SECS=[['geral','Visão geral','chart'],['avaliacoes','Avaliações','chat'],['equipe','Equipe','team'],['mesas','Mesas','grid'],['cupons','Cupons','gift'],['clientes','Clientes','user'],['config','Configurações','gear']];
+function admShell(sec, body){
+  const open=S.reviews.filter(needsReply).length, r=R();
+  const nav = (cls)=>SECS.map(([k,l,i])=>`<button class="${cls} ${sec===k?'on':''}" data-a="nav" data-to="painel${k==='geral'?'':'-'+k}" ${sec===k?'aria-current="page"':''}>${ic(i,cls==='tab'?24:22)}<span>${cls==='tab'&&k==='config'?'Ajustes':cls==='tab'&&k==='clientes'?'Clientes':cls==='tab'&&k==='geral'?'Início':l}</span>${k==='avaliacoes'&&open?`<span class="badge">${open}</span>`:''}</button>`).join('');
+  return `<div class="adm"><aside class="side"><div class="brand">${logoFull(32)}</div>
+  <div class="rname">Painel<b>${esc(r.name)}</b></div>${nav('nav')}
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="nav" data-a="nav" data-to="inicio">${ic('scan',22)}<span>Ver como cliente</span></button>${API_MODE?`<button class="nav" data-a="admin-logout">${ic('lock',22)}<span>Sair</span></button>`:''}</div></aside>
+  <div class="mbar">${logoFull(26)}<span>${esc(r.name)}</span></div>
+  <main class="main">${S.live?'':`<div class="note" style="margin-bottom:16px">Modo de demonstração: os dados ficam só neste aparelho. Abra o link publicado da Reviu para usar o banco compartilhado.</div>`}${body}</main>
+  <nav class="mobnav" aria-label="Painel">${nav('tab')}</nav></div>`;
+}
+function trendSvg(list, days){
+  const W=640,H=190,L=34,Rr=10,T=12,B=26, pts=[];
+  const sd=startOfDay();
+  for(let i=days-1;i>=0;i--){ const a=sd-i*DAY, rs=list.filter(r=>r.createdAt>=a&&r.createdAt<a+DAY); pts.push({a,n:rs.length,avg:rs.length?rs.reduce((x,r)=>x+(r.score||r.stars),0)/rs.length:null}); }
+  const x=i=>L+(W-L-Rr)*(days===1?.5:i/(days-1)), y=v=>T+(H-T-B)*(1-(v-1)/4);
+  let path='', seg=false;
+  pts.forEach((p,i)=>{ if(p.avg==null){seg=false;return;} path+=(seg?'L':'M')+x(i).toFixed(1)+' '+y(p.avg).toFixed(1); seg=true; });
+  const every=days>14?5:1;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Nota média por dia">${[1,2,3,4,5].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#EBEBEB"/><text x="${L-8}" y="${y(v)+4}" font-size="12" fill="#6A6A6A" text-anchor="end">${v}</text>`).join('')}
+  <path d="${path}" fill="none" stroke="#2F55FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  ${pts.map((p,i)=>p.avg==null?'':`<circle cx="${x(i).toFixed(1)}" cy="${y(p.avg).toFixed(1)}" r="${i===days-1?6:4}" fill="${i===days-1?'#2F55FF':'#fff'}" stroke="#2F55FF" stroke-width="2.5"><title>${dayWord(p.a)}: nota ${fmt1(p.avg)} (${p.n} ${p.n===1?'avaliação':'avaliações'})</title></circle>`).join('')}
+  ${pts.map((p,i)=>(days-1-i)%every===0?`<text x="${x(i).toFixed(1)}" y="${H-6}" font-size="12" fill="#6A6A6A" text-anchor="middle">${new Date(p.a).getDate()}/${new Date(p.a).getMonth()+1}</text>`:'').join('')}</svg>`;
+}
+function qCard(q){
+  const open=S.adm.qOpen===q.id, type=q.type||'stars', TN={stars:'Estrelas',choice:'Múltipla escolha',text:'Escrita'};
+  const ex = type==='stars' ? q.hi : type==='choice' ? sentenceFor(q,[(q.options||[])[0]&&(q.options[0].t)].filter(Boolean)) : sentenceFor(q,'…');
+  const inp=(k,label,val2,i,full)=>`<div class="fld ${full?'full':''}"><label for="qe-${q.id}-${k}${i!=null?i:''}">${label}</label><input id="qe-${q.id}-${k}${i!=null?i:''}" data-f="q-edit" data-id="${q.id}" data-k="${k}" ${i!=null?`data-i="${i}"`:''} value="${esc(val2)}" maxlength="140"></div>`;
+  const swb=(a,label,on,id2)=>`<button class="toggle ${on?'on':''}" data-a="${a}" data-id="${id2}" role="switch" aria-checked="${on}" style="width:auto;padding:0;background:none;gap:10px"><span class="sw ${on?'on':''}"></span><span style="font-size:13px">${label}</span></button>`;
+  let body='';
+  if(open){
+    body=`<div class="form" style="margin-top:12px;gap:12px">${inp('ask','Pergunta que o cliente vê',q.ask||q.label,null,true)}${inp('label','Nome para os relatórios',q.label)}<div class="fld" style="justify-content:flex-end">${swb('q-req','Resposta obrigatória',reqd(q),q.id)}</div>`;
+    if(type==='stars') body+=`<div class="full mini" style="background:#fff;border-radius:12px;padding:10px 12px"><b>Como entra no texto.</b> A frase muda conforme a nota. Esta pergunta entra na média.</div>${inp('hi','Notas 4 e 5',q.hi,null,true)}${inp('mid','Nota 3',q.mid,null,true)}${inp('lo','Notas 1 e 2',q.lo,null,true)}`;
+    if(type==='choice') body+=`<div class="full"><div class="seg" style="margin-bottom:10px"><button class="${!q.multi?'on':''}" ${q.multi?'data-a="q-multi" data-id="'+q.id+'"':''}>Uma opção</button><button class="${q.multi?'on':''}" ${!q.multi?'data-a="q-multi" data-id="'+q.id+'"':''}>Várias opções</button></div>
+      <div class="mini" style="margin-bottom:6px">Cada opção tem o texto que o cliente vê e o trecho que entra na frase. Não entra na média.</div>
+      <div class="stack" style="gap:8px">${(q.options||[]).map((o,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input aria-label="Opção ${i+1}" id="qe-${q.id}-ot${i}" data-f="q-edit" data-id="${q.id}" data-k="ot" data-i="${i}" value="${esc(o.t)}" maxlength="40"><input aria-label="Trecho da frase ${i+1}" id="qe-${q.id}-op${i}" data-f="q-edit" data-id="${q.id}" data-k="op" data-i="${i}" value="${esc(o.p||o.t)}" maxlength="80"><button class="btn btn-line btn-xs" data-a="q-opt-del" data-id="${q.id}" data-i="${i}" aria-label="Remover opção ${i+1}">✕</button></div>`).join('')}</div>
+      <div style="margin-top:8px"><button class="btn btn-line btn-xs" data-a="q-opt-add" data-id="${q.id}">${ic('plus',14,2.4)} Adicionar opção</button></div></div>${inp('tpl','Frase no texto (use {r} onde entra a resposta)',q.tpl,null,true)}`;
+    if(type==='text') body+=`<div class="full mini" style="background:#fff;border-radius:12px;padding:10px 12px">O que o cliente escrever entra no texto final. Não entra na média.</div>${inp('tpl','Frase no texto (use {r} onde entra a resposta)',q.tpl,null,true)}`;
+    body+=`${q.custom?`<div class="full"><button class="btn btn-danger btn-xs" data-a="q-del" data-id="${q.id}">Remover pergunta</button></div>`:''}</div>`;
+  }
+  return `<div class="qc" style="background:var(--mist);border-radius:14px;padding:10px 12px;${q.on?'':'opacity:.8'}"><div style="display:flex;gap:12px;align-items:center"><button class="toggle ${q.on?'on':''}" data-a="q-toggle" data-id="${q.id}" role="switch" aria-checked="${!!q.on}" aria-label="Usar: ${esc(q.label)}" style="width:auto;padding:0;background:none"><span class="sw ${q.on?'on':''}"></span></button>
+  <div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">${esc(q.ask||q.label)}</b><span class="sem ${type==='stars'?'':'gray'}" style="${type==='stars'?'background:var(--blue-tint);color:var(--blue)':''}">${TN[type]}</span>${reqd(q)?'<span class="sem gray">obrigatória</span>':''}${q.custom?'<span class="sem ok">sua</span>':''}</div><div class="mini" style="margin-top:2px">No texto: “${esc(ex)}”</div></div>
+  <button class="btn btn-line btn-xs" data-a="q-open" data-id="${q.id}" aria-expanded="${open}">${open?'Fechar':'Editar'}</button></div>${body}</div>`;
+}
+function qPanel(){
+  const all=questionsAll(), on=all.filter(q=>q.on).length, nt=S.adm.newType||'stars';
+  return `<div class="panel" style="margin-bottom:14px"><h3>Perguntas da avaliação</h3>
+  <p class="sub">Escolha o que perguntar e em que formato. <b>Estrelas</b> entram na média da nota. <b>Múltipla escolha</b> e <b>escrita</b> não entram na média, mas viram frases no texto final do cliente. ${on>7?'<b style="color:var(--warn)">Mais de 7 perguntas pode cansar o cliente.</b>':'Entre 4 e 6 perguntas funciona bem.'}</p>
+  <div style="background:var(--blue-tint);border-radius:14px;padding:12px 14px"><div class="mini" style="color:var(--blue);font-weight:700;margin-bottom:4px">Texto que o cliente recebe, com tudo nota máxima</div><div style="font-size:14px">${esc(exampleText()||'Ative alguma pergunta para ver o texto.')}</div></div>
+  <div class="stack" style="gap:8px">${all.map(qCard).join('')}</div>
+  <div style="border-top:1px solid var(--line);padding-top:12px"><b style="font-size:15px">Criar pergunta própria</b>
+  <div class="seg" style="margin:10px 0" role="group" aria-label="Tipo da pergunta">${[['stars','Estrelas'],['choice','Múltipla escolha'],['text','Escrita']].map(([k,l])=>`<button class="${nt===k?'on':''}" data-a="q-new-type" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="stack" style="gap:8px"><input class="field" id="newQ" placeholder="${nt==='stars'?'Ex.: Como estava o pão de queijo?':nt==='choice'?'Ex.: Como ficou sabendo da gente?':'Ex.: O que podemos fazer melhor?'}" maxlength="90" style="border-radius:999px;padding:10px 16px;font-size:14px">
+  <input class="field" id="newQLabel" placeholder="Nome para os relatórios (opcional)" maxlength="40" style="border-radius:999px;padding:10px 16px;font-size:14px">
+  ${nt==='choice'?`<textarea class="field" id="newQOpts" placeholder="Uma opção por linha&#10;Instagram&#10;Indicação&#10;Passei na frente" style="min-height:90px;border-radius:14px;font-size:14px"></textarea>`:''}
+  <div><button class="btn btn-primary btn-sm" data-a="q-add">${ic('plus',16,2.4)} Criar pergunta</button></div></div></div></div>`;
+}
+function critHtml(list){
+  const m={}; list.forEach(r=>(r.answers||[]).forEach(a=>{ if(a.type&&a.type!=='stars') return; (m[a.label]=m[a.label]||{s:0,n:0}); m[a.label].s+=a.v; m[a.label].n++; }));
+  const rows=Object.entries(m).map(([l,x])=>[l,x.s/x.n,x.n]).sort((a,b)=>b[1]-a[1]);
+  const ch={}; list.forEach(r=>(r.answers||[]).forEach(a=>{ if(a.type==='choice') (a.v||[]).forEach(o=>{ ch[a.label]=ch[a.label]||{}; ch[a.label][o]=(ch[a.label][o]||0)+1; }); }));
+  const choiceBlock=Object.keys(ch).length?`<div style="border-top:1px solid var(--line);padding-top:10px"><div class="mini" style="margin-bottom:6px">Múltipla escolha</div>${Object.entries(ch).map(([l,o])=>`<div style="margin-bottom:8px"><b style="font-size:13px">${esc(l)}</b><div class="tags" style="margin-top:4px">${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="pill" style="padding:3px 10px;font-size:12px">${esc(t)} <b class="num">${n}</b></span>`).join('')}</div></div>`).join('')}</div>`:'';
+  if(!rows.length) return '<p class="sub">As médias por pergunta aparecem quando chegarem avaliações com as novas perguntas.</p>'+choiceBlock;
+  return choiceBlock?`<div class="stack" style="gap:12px">${critRows(rows)}${choiceBlock}</div>`:critRows(rows);
+}
+function critRows(rows){
+  return `<div class="stack" style="gap:10px">${rows.map(([l,v])=>`<div style="display:grid;grid-template-columns:minmax(110px,170px) 1fr 34px;align-items:center;gap:10px;font-size:13px"><span>${esc(l)}</span><span class="dist" style="display:block"><span class="bar" style="display:block"><i style="width:${(v/5*100).toFixed(0)}%;${v<3.8?'background:var(--bad)':''}"></i></span></span><b class="num" style="text-align:right">${fmt1(v)}</b></div>`).join('')}</div>`;
+}
+function googleHtml(list){
+  if(!googleLink()) return `<p class="sub">Cole o link ou o Place ID do seu Google em Configurações para convidar clientes satisfeitos a avaliar.</p><div><button class="btn btn-line btn-sm" data-a="nav" data-to="painel-config">Configurar</button></div>`;
+  const inv=list.filter(r=>r.googleInvited).length, clk=list.filter(r=>r.googleClicked).length;
+  return `<div class="grid3" style="grid-template-columns:1fr 1fr;gap:10px"><div class="kpi" style="padding:12px 14px"><span class="l">Convidados</span><span class="v num" style="font-size:26px">${inv}</span></div><div class="kpi" style="padding:12px 14px"><span class="l">Foram ao Google</span><span class="v num" style="font-size:26px">${clk}</span></div></div><p class="mini">${inv?Math.round(clk/inv*100)+'% dos convidados abriram o Google.':'Ainda sem convites no período.'}</p>`;
+}
+function secOverview(){
+  const p=S.adm.period, all=S.reviews, list=inPeriod(all,p), st=stats(list);
+  const empty = !S.reviews.length && !S.staff.length && !S.tables.length;
+  const urgent = all.filter(needsReply).sort((a,b)=>b.createdAt-a.createdAt);
+  const rank = S.staff.map(s=>{ const rs=list.filter(r=>r.staffId===s.id), x=stats(rs); return {s,x}; }).sort((a,b)=>(b.x.n?b.x.avg:-1)-(a.x.n?a.x.avg:-1));
+  const periods=[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias'],['tudo','Tudo']];
+  const chartDays = p==='30d'||p==='tudo' ? 30 : 7;
+  const body = `<div class="mtop"><div><span class="live"><i></i>Ao vivo</span><h1 class="h1" style="margin-top:8px">Visão geral</h1></div><div class="seg" role="group" aria-label="Período">${periods.map(([k,l])=>`<button class="${p===k?'on':''}" data-a="adm-period" data-v="${k}">${l}</button>`).join('')}</div></div>
+  ${empty?`<div class="panel" style="margin-bottom:16px"><h3>Vamos começar</h3><p class="sub">Em três passos a Reviu está funcionando no seu salão.</p>
+  <div class="steps"><div class="st"><b>1</b><span>Cadastre sua equipe em <strong>Equipe</strong>.</span></div><div class="st"><b>2</b><span>Crie as mesas e escolha quem atende cada uma.</span></div><div class="st"><b>3</b><span>Abra o QR de cada mesa e coloque na plaquinha.</span></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-a="nav" data-to="painel-equipe">Cadastrar equipe</button>${API_MODE?'':'<button class="btn btn-line btn-sm" data-a="seed">Ver com dados de exemplo</button>'}</div></div>`:''}
+  <div class="kpis"><div class="kpi"><span class="l">Nota média</span><span class="v num">${st.n?fmt1(st.avg):'–'}</span><span>${stars(st.avg,16)}</span></div>
+  <div class="kpi"><span class="l">Avaliações</span><span class="v num">${st.n}</span><span class="d">${p==='tudo'?'desde o início':'no período'}</span></div>
+  <div class="kpi"><span class="l">Satisfação</span><span class="v num">${st.n?Math.round(st.pos*100)+'%':'–'}</span><span class="d">notas 4 e 5</span></div>
+  <div class="kpi ${urgent.length?'alert':''}"><span class="l">Sem resposta</span><span class="v num">${urgent.length}</span><span class="d">${st.avgReply!=null?'resposta em ~'+durWord(st.avgReply):'notas até 3'}</span></div></div>
+  <div class="grid2"><div class="panel"><h3>Nota por dia</h3>${trendSvg(all,chartDays)}</div>
+  <div class="panel"><h3>Distribuição</h3><div class="stack" style="gap:10px">${[5,4,3,2,1].map(n=>`<div class="dist"><span class="num">${n}★</span><span class="bar"><i style="width:${st.n?st.dist[n]/st.n*100:0}%"></i></span><span class="num" style="text-align:right">${st.dist[n]}</span></div>`).join('')}</div></div></div>
+  <div class="grid2"><div class="panel"><h3>Nota por critério</h3>${critHtml(list)}</div><div class="panel"><h3>Google Avaliações</h3>${googleHtml(list)}</div></div>
+  <div class="grid2"><div class="panel"><h3>Atenção agora</h3>${urgent.length?urgent.slice(0,5).map(r=>`<div class="alertrow"><span class="sem bad">${r.stars}★</span><div class="grow"><div><b>${esc(authorLabel(r))}</b> <span class="mini">· ${esc(when(r.createdAt))}${r.tableLabel?' · '+esc(r.tableLabel):''}${r.staffName?' · '+esc(r.staffName):''}</span></div>${r.comment?`<p>${esc(r.comment)}</p>`:''}</div><button class="btn btn-line btn-xs" data-a="goto-review" data-id="${r.id}">Responder</button></div>`).join(''):`<p class="sub">Nenhuma avaliação baixa esperando resposta. Bom trabalho.</p>`}</div>
+  <div class="panel"><h3>O que mais elogiam</h3><div class="tags">${st.tagsPos.length?st.tagsPos.slice(0,6).map(([t,n])=>`<span class="pill">${esc(t)} <b class="num">${n}</b></span>`).join(''):'<span class="sub">Ainda sem dados.</span>'}</div><h3 style="margin-top:6px">O que mais pesa</h3><div class="tags">${st.tagsNeg.length?st.tagsNeg.slice(0,6).map(([t,n])=>`<span class="pill" style="background:var(--bad-tint);color:var(--bad)">${esc(t)} <b class="num" style="color:var(--bad)">${n}</b></span>`).join(''):'<span class="sub">Nada em destaque.</span>'}</div></div></div>
+  <div class="panel"><h3>Equipe no período</h3><div class="scroll-x"><table class="tbl"><thead><tr><th>Atendente</th><th>Nota</th><th>Avaliações</th><th>5 estrelas</th><th>Sem resposta</th><th>Mais citado</th></tr></thead><tbody>
+  ${rank.length?rank.map(({s,x})=>`<tr><td><span class="who">${sAv(s)}${esc(s.name)}<span class="mini" style="font-weight:400">${esc(s.role||'')}</span></span></td><td class="num"><b>${x.n?fmt1(x.avg):'–'}</b> ${x.n&&x.avg<3.8?'<span class="sem bad">atenção</span>':x.n&&x.avg>=4.7?'<span class="sem ok">destaque</span>':''}</td><td class="num">${x.n}</td><td class="num">${x.dist[5]}</td><td class="num">${x.open?`<span class="sem bad">${x.open}</span>`:'0'}</td><td>${x.tagsPos[0]?esc(x.tagsPos[0][0]):'–'}</td></tr>`).join(''):`<tr><td colspan="6" class="sub">Cadastre a equipe para acompanhar cada atendente.</td></tr>`}</tbody></table></div></div>`;
+  return admShell('geral', body);
+}
+function filteredReviews(){
+  const f=S.adm.f; let l=inPeriod(S.reviews,f.period);
+  if(f.stars==='low') l=l.filter(r=>r.stars<=2); else if(f.stars!=='all') l=l.filter(r=>r.stars===+f.stars);
+  if(f.staff!=='all') l=l.filter(r=>f.staff==='none'?!r.staffId:r.staffId===f.staff);
+  if(f.table!=='all') l=l.filter(r=>r.tableId===f.table);
+  if(f.open) l=l.filter(needsReply);
+  return l;
+}
+function secReviews(){
+  const f=S.adm.f, list=filteredReviews();
+  const body=`<div class="mtop"><div><span class="live"><i></i>Ao vivo</span><h1 class="h1" style="margin-top:8px">Avaliações</h1></div><span class="sub num">${list.length} ${list.length===1?'resultado':'resultados'}</span></div>
+  <div class="filters"><button class="fchip ${f.open?'on':''}" data-a="rv-open">Sem resposta</button>
+  <select data-f="rv-stars" aria-label="Nota"><option value="all">Todas as notas</option><option value="5" ${f.stars==='5'?'selected':''}>5 estrelas</option><option value="4" ${f.stars==='4'?'selected':''}>4 estrelas</option><option value="3" ${f.stars==='3'?'selected':''}>3 estrelas</option><option value="low" ${f.stars==='low'?'selected':''}>1 e 2 estrelas</option></select>
+  <select data-f="rv-staff" aria-label="Atendente"><option value="all">Toda a equipe</option>${S.staff.map(s=>`<option value="${s.id}" ${f.staff===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}<option value="none" ${f.staff==='none'?'selected':''}>Sem atendente</option></select>
+  <select data-f="rv-table" aria-label="Mesa"><option value="all">Todas as mesas</option>${S.tables.map(t=>`<option value="${t.id}" ${f.table===t.id?'selected':''}>${esc(t.label)}</option>`).join('')}</select>
+  <select data-f="rv-period" aria-label="Período"><option value="hoje" ${f.period==='hoje'?'selected':''}>Hoje</option><option value="7d" ${f.period==='7d'?'selected':''}>7 dias</option><option value="30d" ${f.period==='30d'?'selected':''}>30 dias</option><option value="tudo" ${f.period==='tudo'?'selected':''}>Tudo</option></select></div>
+  <div class="stack" style="gap:14px">${list.length?list.slice(0,80).map(rvCard).join(''):`<div class="empty">Nenhuma avaliação com esses filtros.</div>`}</div>`;
+  return admShell('avaliacoes', body);
+}
+function rvCard(r){
+  const staffOpts = `<select data-f="rv-assign" data-id="${r.id}" aria-label="Direcionar para"><option value="">${r.staffName?'Direcionada a '+esc(r.staffName):'Direcionar a…'}</option>${S.staff.filter(s=>s.id!==r.staffId).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`;
+  const draft = S.drafts['reply-'+r.id]; const wa=S.dec[r.id];
+  const open = S.adm.replyOpen[r.id];
+  const first=(r.authorName||'').split(' ')[0];
+  const suggestion = r.stars>=4 ? `Valeu por contar${r.anon?'':', '+first}!${r.staffName?' Passamos seu recado para '+r.staffName+'.':''} Até a próxima.` : `Poxa${r.anon?'':', '+first}, sentimos muito. Já conversamos com a equipe e queremos te receber de novo.`;
+  return `<article class="rv ${r.stars<=2?'neg':''}" id="rv-${r.id}"><div class="head"><div class="who"><span class="avatar">${esc(r.anon?'?':initials(r.authorName))}</span><div><div>${esc(authorLabel(r))}</div><div class="mini" style="font-weight:400">${esc(when(r.createdAt))}</div></div></div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="display:flex;gap:8px;align-items:center"><b class="num">${fmt1(r.score||r.stars)}</b>${stars(r.score||r.stars,18)}</span><div class="meta">${r.tableLabel?`<span class="sem gray">${esc(r.tableLabel)}</span>`:''}${r.staffName?`<span class="sem" style="background:var(--blue-tint);color:var(--blue)">→ ${esc(r.staffName)}</span>`:'<span class="sem warn">sem atendente</span>'}${r.demo?'<span class="sem gray">exemplo</span>':''}</div></div></div>
+  ${(r.answers&&r.answers.length)?`<div class="tags">${r.answers.filter(a=>!a.type||a.type!=='text').map(a=>`<span class="sem gray">${esc(a.label)}${(a.type==='choice')?': '+esc((a.v||[]).join(', ')):' <b class="num">'+a.v+'</b>'}</span>`).join('')}</div>`:''}${r.googleClicked?'<span class="sem ok" style="align-self:flex-start">foi ao Google</span>':''}${r.waSentAt?'<span class="sem ok" style="align-self:flex-start">enviado no WhatsApp</span>':''}${wa?`<span class="mini">WhatsApp: ${esc(fmtPhone(wa))}</span>`:(r.phoneEnc?'<span class="mini">WhatsApp protegido. Importe a chave em Configurações.</span>':'')}${r.couponId||r.couponFixed||S.coupons.some(k=>k.reviewId===r.id)?'<span class="sem" style="align-self:flex-start;background:var(--blue-tint);color:var(--blue)">ganhou cupom</span>':''}
+  ${r.comment?`<p class="txt">${esc(r.comment)}</p>`:'<p class="mini">Sem comentário.</p>'}${r.tags&&r.tags.length?`<div class="tags">${r.tags.map(t=>`<span class="tag" style="font-size:11px;padding:4px 10px">${esc(t)}</span>`).join('')}</div>`:''}
+  ${r.reply?`<div class="reply"><b>Sua resposta · ${esc(when(r.repliedAt||r.createdAt))}</b><span>${esc(r.reply)}</span></div>`:''}
+  ${open?`<div class="reply-form"><textarea class="field" id="reply-${r.id}" data-f="draft" data-k="reply-${r.id}" aria-label="Resposta">${esc(draft!=null?draft:(r.reply||suggestion))}</textarea><div class="acts">${wa?`<a class="btn btn-primary btn-xs" href="${esc(waHref(r,draft!=null?draft:(r.reply||suggestion)))}" target="_blank" rel="noopener" data-a="rv-wa" data-id="${r.id}">Enviar pelo WhatsApp</a><button class="btn btn-line btn-xs" data-a="rv-send" data-id="${r.id}">Só salvar no app</button>`:`<button class="btn btn-primary btn-xs" data-a="rv-send" data-id="${r.id}">Enviar resposta</button>`}<button class="btn btn-line btn-xs" data-a="rv-reply" data-id="${r.id}">Cancelar</button></div></div>`
+  :`<div class="acts"><button class="btn btn-primary btn-xs" data-a="rv-reply" data-id="${r.id}">${r.reply?'Editar resposta':'Responder'}</button>${wa?`<a class="btn btn-line btn-xs" href="${esc(waHref(r,r.reply||''))}" target="_blank" rel="noopener" data-a="rv-wa-open" data-id="${r.id}">WhatsApp</a>`:''}${r.stars<=3&&!r.reply?`<button class="btn btn-line btn-xs" data-a="rv-handle" data-id="${r.id}">${r.handled?'Reabrir':'Marcar como tratada'}</button>`:''}${staffOpts}${r.handled&&!r.reply?'<span class="sem ok">tratada</span>':needsReply(r)?'<span class="sem bad">sem resposta</span>':''}</div>`}</article>`;
+}
+function secStaff(){
+  const ed=S.adm.editStaff;
+  const cards=S.staff.map(s=>{
+    const rs=S.reviews.filter(r=>r.staffId===s.id), x=stats(rs), tables=S.tables.filter(t=>S.assign[t.id]===s.id);
+    const askDel = S.confirm==='staff-'+s.id;
+    if(ed===s.id) return `<div class="sc"><div class="fld"><label for="en-${s.id}">Nome</label><input class="field" id="en-${s.id}" value="${esc(s.name)}" style="border-radius:16px"></div><div class="fld"><label for="er-${s.id}">Função</label>${roleSel('er-'+s.id,s.role)}</div><div style="display:flex;gap:12px;align-items:center">${sAv(s,'lg')}<label class="btn btn-line btn-xs" for="eph-${s.id}" style="cursor:pointer">${s.photo?'Trocar foto':'Adicionar foto'}</label><input class="sr" type="file" id="eph-${s.id}" accept="image/*" data-f="photo" data-id="${s.id}"></div><div class="acts"><button class="btn btn-primary btn-xs" data-a="staff-save" data-id="${s.id}">Salvar</button><button class="btn btn-line btn-xs" data-a="staff-edit" data-id="">Cancelar</button></div></div>`;
+    return `<div class="sc ${s.active===false?'off':''}"><div class="top">${sAv(s,'lg')}<div><div class="nm">${esc(s.name)}</div><div class="mini">${esc(s.role||'Atendimento')}${s.active===false?' · inativo':''}</div></div></div>
+    <div class="stats"><div><b class="num">${x.n?fmt1(x.avg):'–'}</b><span>nota</span></div><div><b class="num">${x.n}</b><span>avaliações</span></div><div><b class="num">${tables.length}</b><span>mesas</span></div></div>
+    ${tables.length?`<div class="tags">${tables.map(t=>`<span class="sem gray">${esc(t.label)}</span>`).join('')}</div>`:'<span class="mini">Sem mesas vinculadas.</span>'}
+    <div class="acts"><button class="btn btn-primary btn-xs" data-a="qr-open" data-kind="staff" data-id="${s.id}">${ic('qr',16)} QR</button><button class="btn btn-line btn-xs" data-a="copy" data-text="${esc(linkWaiter(s.id))}">${ic('link',16)} Link do garçom</button><label class="btn btn-line btn-xs" for="ph-${s.id}" style="cursor:pointer">${s.photo?'Trocar foto':'Foto'}</label><input class="sr" type="file" id="ph-${s.id}" accept="image/*" data-f="photo" data-id="${s.id}">${s.photo?`<button class="btn btn-line btn-xs" data-a="photo-del" data-id="${s.id}">Tirar foto</button>`:''}<button class="btn btn-line btn-xs" data-a="staff-edit" data-id="${s.id}">Editar</button><button class="btn btn-line btn-xs" data-a="staff-toggle" data-id="${s.id}">${s.active===false?'Ativar':'Pausar'}</button><button class="btn btn-xs ${askDel?'btn-danger':'btn-line'}" data-a="staff-del" data-id="${s.id}">${askDel?'Confirmar':'Remover'}</button></div></div>`;
+  }).join('');
+  const body=`<div class="mtop"><div><h1 class="h1">Equipe</h1><p class="sub">Cada avaliação vai para quem atendeu. O QR pessoal serve para crachá ou comanda.</p></div></div>
+  <div class="addbar"><input id="newStaffName" placeholder="Nome (ex.: Lucas)" aria-label="Nome">${(()=>{ const ph=S.drafts.newStaffPhoto; return `<label for="newStaffPhoto" style="cursor:pointer;display:flex;align-items:center;gap:6px">${ph?`<img src="${ph}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span class="avatar" style="background:var(--blue-tint);color:var(--blue)">${ic('user',18)}</span>`}<span class="mini" style="color:var(--blue);font-weight:600">${ph?'Trocar foto':'Foto'}</span></label><input class="sr" type="file" id="newStaffPhoto" accept="image/*" data-f="newphoto">`; })()}${roleSel('newStaffRole','')}<button class="btn btn-primary btn-sm" data-a="staff-add">${ic('plus',18,2.4)} Adicionar</button></div>
+  <div class="cardgrid">${cards||'<div class="empty" style="grid-column:1/-1">Nenhuma pessoa cadastrada ainda.</div>'}</div>`;
+  return admShell('equipe', body);
+}
+function secTables(){
+  const sd=startOfDay();
+  const cards=S.tables.map(t=>{
+    const rs=S.reviews.filter(r=>r.tableId===t.id), x=stats(rs), today=rs.filter(r=>r.createdAt>=sd).length, askDel=S.confirm==='table-'+t.id;
+    return `<div class="sc"><div class="top" style="justify-content:space-between"><div><div class="nm">${esc(t.label)}</div><div class="mini">${esc(t.zone||'Salão')} · código <b>${esc(t.id.slice(0,8))}</b></div></div><div style="text-align:right"><b class="num" style="font-size:19px">${x.n?fmt1(x.avg):'–'}</b><div class="mini">${today} hoje</div></div></div>
+    <div class="fld"><label for="as-${t.id}" class="mini" style="font-weight:500">Atendido por</label><select class="field" id="as-${t.id}" data-f="assign" data-id="${t.id}" style="border-radius:999px;padding:9px 14px;font-size:12px"><option value="">Ninguém</option>${activeStaff().map(s=>`<option value="${s.id}" ${S.assign[t.id]===s.id?'selected':''}>${esc(s.name)}${s.role?' · '+esc(s.role):''}</option>`).join('')}</select></div>
+    <div class="acts"><button class="btn btn-primary btn-xs" data-a="qr-open" data-kind="table" data-id="${t.id}">${ic('qr',16)} QR da mesa</button><button class="btn btn-line btn-xs" data-a="copy" data-text="${esc(linkTable(t.id))}">${ic('link',16)} Link</button><button class="btn btn-xs ${askDel?'btn-danger':'btn-line'}" data-a="table-del" data-id="${t.id}">${askDel?'Confirmar':'Remover'}</button></div></div>`;
+  }).join('');
+  const body=`<div class="mtop"><div><h1 class="h1">Mesas</h1><p class="sub">Defina quem atende cada mesa. O QR da mesa já leva o cliente para avaliar essa pessoa. O garçom também pode assumir mesas pelo próprio link.</p></div></div>
+  <div class="addbar"><input id="newTableLabel" placeholder="Nome (ex.: Mesa 11)" aria-label="Nome da mesa"><input id="newTableZone" placeholder="Área (ex.: Varanda)" aria-label="Área"><button class="btn btn-primary btn-sm" data-a="table-add">${ic('plus',18,2.4)} Adicionar</button></div>
+  <div class="addbar"><span class="mini" style="flex:none">Criar várias de uma vez</span><input id="bulkN" type="number" min="1" max="60" placeholder="Quantas?" aria-label="Quantidade" style="flex:0 1 120px"><button class="btn btn-line btn-sm" data-a="tables-bulk">Criar mesas</button></div>
+  <div class="cardgrid">${cards||'<div class="empty" style="grid-column:1/-1">Nenhuma mesa cadastrada ainda.</div>'}</div>`;
+  return admShell('mesas', body);
+}
+function cfgCouponPanel(){
+  const c=CP();
+  return `<div class="panel" style="margin-bottom:14px"><h3>Cupom de incentivo</h3><p class="sub">O cliente ganha um cupom ao avaliar com o WhatsApp preenchido. Cada cliente recebe no máximo um cupom por período.</p>
+  <div class="form"><div class="fld"><label for="cpOn">Cupom</label><select id="cpOn" class="field" style="border-radius:16px;padding:10px 12px;font-size:14px"><option value="on" ${c.on?'selected':''}>Ligado</option><option value="off" ${!c.on?'selected':''}>Desligado</option></select></div>
+  <div class="fld"><label for="cpType">Tipo</label><select id="cpType" class="field" style="border-radius:16px;padding:10px 12px;font-size:14px"><option value="unique" ${c.type!=='fixed'?'selected':''}>Único por cliente, vale uma vez</option><option value="fixed" ${c.type==='fixed'?'selected':''}>Código fixo para todos</option></select></div>
+  <div class="fld full"><label for="cpBenefit">O que o cliente ganha</label><input id="cpBenefit" value="${esc(c.benefit)}" maxlength="80"></div>
+  <div class="fld"><label for="cpPrefix">Início do código (tipo único)</label><input id="cpPrefix" value="${esc(c.prefix)}" maxlength="8"><small>Ex.: TERRA gera TERRA-7K3Q9.</small></div>
+  <div class="fld"><label for="cpFixed">Código fixo (tipo fixo)</label><input id="cpFixed" value="${esc(c.fixed)}" maxlength="20"></div>
+  <div class="fld"><label for="cpDays">Validade (dias)</label><input id="cpDays" type="number" min="1" max="365" value="${esc(c.days)}"></div>
+  <div class="fld"><label for="cpCool">Um cupom por cliente a cada (dias)</label><input id="cpCool" type="number" min="1" max="365" value="${esc(c.cool)}"></div></div>
+  <div><button class="btn btn-primary btn-sm" data-a="cfg-save">Salvar</button></div></div>`;
+}
+function cfgWaPanel(){
+  const r=R(), ks=keyState(), sample={authorName:'Marina S.',score:4.6,stars:5,createdAt:Date.now(),staffName:'Lucas',comment:'O barista explicou cada grão e o coado estava perfeito.',couponFixed:false};
+  return `<div class="panel" style="margin-bottom:14px"><h3>Mensagem padrão do WhatsApp</h3><p class="sub">O painel abre o WhatsApp do cliente com esta mensagem pronta. Você confere e toca em enviar. Use {nome}, {restaurante}, {nota}, {data}, {atendente}, {avaliacao}, {resposta} e {cupom}.</p>
+  <div class="fld"><label for="waTpl">Mensagem</label><textarea id="waTpl" class="field" style="min-height:140px;border-radius:14px;font-size:14px">${esc(r.waTpl||DEFAULT_WA)}</textarea></div>
+  <div style="background:var(--mist);border-radius:14px;padding:12px 14px;font-size:13px;white-space:pre-wrap"><div class="mini" style="margin-bottom:4px;font-weight:700">Prévia</div>${esc(waMessage(sample,'Que alegria ler isso! O Lucas mandou um abraço. Até a próxima.'))}</div>
+  <div><button class="btn btn-primary btn-sm" data-a="cfg-save">Salvar</button></div>
+  ${API_MODE?'<p class="mini">O número de WhatsApp dos clientes é guardado criptografado no servidor.</p>':`<div style="border-top:1px solid var(--line);padding-top:12px"><b style="font-size:15px">Chave de segurança</b>
+  <p class="sub" style="margin-top:4px">O número de WhatsApp dos clientes é guardado criptografado. Só este painel, com a chave abaixo, consegue ler. ${ks==='ok'?'<b style="color:var(--ok)">Chave ativa neste aparelho.</b>':ks==='missing'?'<b style="color:var(--bad)">Este aparelho não tem a chave. Cole o backup abaixo para ver os números.</b>':'A chave será criada quando você abrir o painel.'}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-line btn-sm" data-a="key-copy" ${ks==='ok'?'':'disabled'}>Copiar backup da chave</button></div>
+  <div class="fld"><label for="keyImport">Colar backup da chave</label><textarea id="keyImport" class="field" placeholder="Cole aqui o backup copiado de outro aparelho" style="min-height:70px;border-radius:14px;font-size:12px"></textarea></div><div style="margin-top:8px"><button class="btn btn-line btn-sm" data-a="key-import">Usar este backup</button></div>
+  <p class="mini" style="margin-top:8px">Guarde o backup em local seguro. Sem ele, os números já recebidos não podem ser recuperados.</p></div>`}</div>`;
+}
+function secConfig(){
+  const r=R();
+  const hasDemo = S.reviews.some(x=>x.demo)||S.staff.some(x=>x.demo)||S.tables.some(x=>x.demo);
+  const body=`<div class="mtop"><div><h1 class="h1">Configurações</h1></div></div>
+  <div class="panel" style="margin-bottom:14px"><h3>Seu restaurante</h3><div class="form">
+  <div class="fld full"><label>Logo do restaurante</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${restLogo(56,14)}<label class="btn btn-line btn-sm" for="logoFile" style="cursor:pointer">${r.logo?'Trocar logo':'Enviar logo'}</label><input class="sr" type="file" id="logoFile" accept="image/*" data-f="logo">${r.logo?'<button class="btn btn-line btn-sm" data-a="logo-del">Remover</button>':''}</div><small>Aparece no canto de todas as telas de avaliação. PNG com fundo transparente fica melhor.</small></div>
+  <div class="fld"><label for="cName">Nome</label><input id="cName" value="${esc(r.name)}"></div>
+  <div class="fld"><label for="cCat">Tipo</label><input id="cCat" value="${esc(r.category)}"></div>
+  <div class="fld full"><label for="cHood">Bairro e cidade</label><input id="cHood" value="${esc(r.hood)}"></div>
+  <div class="fld full"><label for="cTags">Temas da avaliação</label><input id="cTags" value="${esc(TAGS().join(', '))}"><small>Separe por vírgula. São as opções que o cliente vê em “O que mais marcou?”.</small></div>
+  <div class="fld full"><label for="cBase">Endereço da plataforma</label><input id="cBase" value="${esc(r.baseUrl||'')}" placeholder="https://…"><small>É o link desta página. Os QR codes das mesas e da equipe são gerados a partir dele.</small></div></div>
+  <div><button class="btn btn-primary btn-sm" data-a="cfg-save">Salvar</button></div></div>
+  ${qPanel()}
+  <div class="panel" style="margin-bottom:14px"><h3>Google Avaliações</h3><p class="sub">Depois de avaliar, todo cliente pode repetir a opinião no Google, com o texto já pronto para copiar. Quem deu nota boa vê o convite em destaque.</p>
+  <div class="form"><div class="fld full"><label for="gUrl">Link ou Place ID do Google</label><input id="gUrl" value="${esc(r.googleUrl||'')}" placeholder="https://search.google.com/local/writereview?placeid=… ou ChIJ…">${(r.googleUrl||'').trim()&&!googleLink()?'<small style="color:var(--bad)">Não reconheci esse valor. Cole o link completo (começa com https://) ou o Place ID (começa com ChIJ).</small>':`<small>Procure seu restaurante no “Place ID Finder” do Google e cole o ID aqui.</small>`}</div>
+  <div class="fld"><label for="gMin">Convite em destaque a partir da nota</label><select id="gMin" class="field" style="border-radius:16px;padding:10px 12px;font-size:14px">${[4,4.5,5].map(v=>`<option value="${v}" ${Number(r.googleMin||4.5)===v?'selected':''}>${fmt1(v)} ou mais</option>`).join('')}</select><small>Quem dá essa nota ou mais vê o convite em azul.</small></div>
+  <div class="fld"><label for="gLow">Convite para notas baixas</label><select id="gLow" class="field" style="border-radius:16px;padding:10px 12px;font-size:14px"><option value="on" ${r.googleLow!==false?'selected':''}>Mostrar com o mesmo destaque (recomendado)</option><option value="off" ${r.googleLow===false?'selected':''}>Não mostrar</option></select><small>O Google proíbe chamar só quem deu nota boa para avaliar. Mostrar a todos protege o perfil do restaurante.</small></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-a="cfg-save">Salvar</button>${googleLink()?`<a class="btn btn-line btn-sm" href="${esc(googleLink())}" target="_blank" rel="noopener">Testar link</a>`:''}</div></div>
+  ${cfgCouponPanel()}
+  ${cfgWaPanel()}
+  ${API_MODE?'':`<div class="panel"><h3>Dados de exemplo</h3><p class="sub">Carrega equipe, mesas e cerca de 80 avaliações fictícias para você testar o painel. Dá para remover tudo depois.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-line btn-sm" data-a="seed">Carregar exemplos</button>${hasDemo?'<button class="btn btn-danger btn-sm" data-a="clear-demo">Remover exemplos</button>':''}</div></div>`}`;
+  return admShell('config', body);
+}
+function secClients(){
+  const rows=S.profiles.map(p=>{ const rs=S.reviews.filter(r=>r.authorId===p.id); return {p,n:rs.length,avg:rs.length?rs.reduce((a,r)=>a+(r.score||r.stars),0)/rs.length:null,last:rs[0]?rs[0].createdAt:null}; }).sort((a,b)=>(b.p.lastSeen||0)-(a.p.lastSeen||0));
+  const body=`<div class="mtop"><div><h1 class="h1">Clientes</h1><p class="sub">Perfis criados quando a pessoa entra com celular e nome. Guardamos só o nome e os 4 últimos dígitos.</p></div><span class="sub num">${rows.length} ${rows.length===1?'cliente':'clientes'}</span></div>
+  <div class="panel"><div class="scroll-x"><table class="tbl"><thead><tr><th>Cliente</th><th>Celular</th><th>Avaliações</th><th>Nota que dá</th><th>Última avaliação</th><th>Entrou em</th></tr></thead><tbody>
+  ${rows.length?rows.map(({p,n,avg,last})=>`<tr><td><span class="who"><span class="avatar">${esc(initials(p.name))}</span>${esc(p.name)}${p.demo?' <span class="sem gray">exemplo</span>':''}</span></td><td class="num">••••• ${esc(p.last4||'····')}</td><td class="num">${n}</td><td class="num">${avg!=null?fmt1(avg):'–'}</td><td>${last?esc(when(last)):'–'}</td><td>${esc(dayWord(p.createdAt||Date.now()))}</td></tr>`).join(''):`<tr><td colspan="6" class="sub">Nenhum cliente ainda. Os perfis aparecem aqui quando alguém entrar pelo QR code.</td></tr>`}</tbody></table></div></div>`;
+  return admShell('clientes', body);
+}
+function secCoupons(){
+  const now=Date.now(), list=S.coupons.slice().sort((a,b)=>b.createdAt-a.createdAt), st=c=>c.usedAt?'used':(c.expiresAt&&c.expiresAt<now?'expired':'ok');
+  const used=list.filter(c=>c.usedAt).length, avail=list.filter(c=>st(c)==='ok').length, cp=CP(), rd=S.redeem;
+  let rdHtml='';
+  if(rd){ const c=rd.c; const state=!c?'none':st(c);
+    rdHtml = state==='none' ? `<div class="note" style="background:var(--bad-tint);color:var(--bad)">Não encontrei o código <b>${esc(rd.code)}</b>. Confira as letras e números.</div>`
+      : state==='used' ? `<div class="note" style="background:var(--bad-tint);color:var(--bad)">Este cupom já foi usado em ${esc(when(c.usedAt))}.</div>`
+      : state==='expired' ? `<div class="note" style="background:var(--warn-tint)">Este cupom venceu em ${esc(fmtDate(c.expiresAt))}.</div>`
+      : `<div class="note" style="background:var(--ok-tint);color:var(--ok);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><span><b>Válido.</b> ${esc(c.benefit)} · ${esc(c.authorName||'Cliente')} · vence em ${esc(fmtDate(c.expiresAt))}</span><button class="btn btn-primary btn-xs" data-a="coupon-use" data-id="${c.id}">Marcar como usado</button></div>`;
+  }
+  const body=`<div class="mtop"><div><h1 class="h1">Cupons</h1><p class="sub">${cp.on?(cp.type==='fixed'?'Cupom com código fixo para todos os clientes. Neste tipo não há controle de uso.':'Cada cliente ganha um código único, que vale uma só vez.'):'O cupom de incentivo está desligado. Ative em Configurações.'}</p></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><span class="l">Emitidos</span><span class="v num">${list.length}</span></div><div class="kpi"><span class="l">Usados</span><span class="v num">${used}</span><span class="d">${list.length?Math.round(used/list.length*100)+'% do total':'—'}</span></div><div class="kpi"><span class="l">Disponíveis</span><span class="v num">${avail}</span></div></div>
+  <div class="panel" style="margin-bottom:14px"><h3>Conferir cupom no balcão</h3><div class="addbar" style="margin:0"><input id="redeemCode" placeholder="Código do cliente (ex.: ${esc(cp.prefix||'REVIU')}-7K3Q9)" aria-label="Código do cupom" autocapitalize="characters" value="${esc(rd?rd.code:'')}"><button class="btn btn-primary btn-sm" data-a="coupon-check">Conferir</button></div>${rdHtml}</div>
+  <div class="panel"><h3>Cupons emitidos</h3><div class="scroll-x"><table class="tbl"><thead><tr><th>Cliente</th><th>Código</th><th>Benefício</th><th>Emitido</th><th>Validade</th><th>Status</th></tr></thead><tbody>
+  ${list.length?list.map(c=>{ const s2=st(c), code=S.dec['c:'+c.id]; return `<tr><td><b>${esc(c.authorName||'Cliente')}</b></td><td class="num">${code?esc(code):'••••• '+esc(c.tail||'')}</td><td>${esc(c.benefit)}</td><td>${esc(when(c.createdAt))}</td><td>${esc(fmtDate(c.expiresAt||now))}</td><td><span class="sem ${s2==='ok'?'ok':s2==='used'?'gray':'warn'}">${s2==='ok'?'disponível':s2==='used'?'usado':'vencido'}</span></td></tr>`; }).join(''):`<tr><td colspan="6" class="sub">Nenhum cupom emitido ainda. Eles aparecem aqui quando um cliente avaliar.</td></tr>`}</tbody></table></div></div>`;
+  return admShell('cupons', body);
+}
+function viewAdminLogin(){
+  const l=S.alogin||{};
+  return `<div class="shell"><div class="screen" style="justify-content:center;gap:16px">${logoFull(30)}
+  <h1 class="h1" style="font-size:25px">Painel do restaurante</h1><p class="sub">${esc(R().name)}. Entre com o e-mail e a senha do administrador.</p>
+  <div class="fld"><label for="aEmail">E-mail</label><input class="field" id="aEmail" type="email" autocomplete="username" value="${esc(l.email||'')}" style="border-radius:999px;height:46px"></div>
+  <div class="fld"><label for="aPass">Senha</label><input class="field" id="aPass" type="password" autocomplete="current-password" style="border-radius:999px;height:46px"></div>
+  ${l.err?`<p class="mini" style="color:var(--bad)">${esc(l.err)}</p>`:''}
+  <button class="btn btn-primary" data-a="admin-login" ${l.busy?'disabled':''}>Entrar</button>
+  <button class="link" data-a="nav" data-to="inicio">Voltar para o app do cliente</button></div></div>`;
+}
+let DIR=null;
+async function loadDir(q=''){ try{ DIR=(await api('venues?q='+encodeURIComponent(q))).venues; }catch(e){ DIR=[]; } render(); }
+function viewDirectory(){
+  const su=S.signup||{};
+  const cards=(DIR||[]).map(v=>`<a class="card" href="/${esc(v.slug)}" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:12px 14px">${v.logo&&/^data:image\//.test(v.logo)?`<img src="${v.logo}" alt="" style="width:46px;height:46px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)">`:`<span style="width:46px;height:46px;border-radius:12px;background:var(--blue);display:grid;place-items:center;color:#fff">${ic('cup',24)}</span>`}<div style="flex:1;min-width:0"><b>${esc(v.name)}</b><div class="mini">${esc([v.category,v.city].filter(Boolean).join(' · '))}</div></div><div style="text-align:right"><b class="num">${v.n?fmt1(v.avg):'–'}</b><div class="mini">${v.n} aval.</div></div></a>`).join('');
+  return `<div class="shell"><div class="screen" style="gap:16px">${logoFull(30)}
+  <h1 class="h1" style="font-size:27px">Conte como foi.</h1><p class="sub">Avaliações de quem realmente esteve lá, verificadas por QR code.</p>
+  <input class="field" id="dirQ" placeholder="Buscar restaurante ou tipo" style="border-radius:999px;height:46px">
+  <div class="stack" style="gap:10px">${DIR===null?'<p class="sub">Carregando…</p>':cards||'<div class="empty">Nenhum restaurante encontrado.</div>'}</div>
+  <div class="panel" style="margin-top:8px"><h3>Cadastre seu restaurante</h3><p class="sub">Crie o painel, a equipe e os QR codes em minutos.</p>
+  <div class="fld"><label for="suName">Nome do restaurante</label><input class="field" id="suName" value="${esc(su.name||'')}" style="border-radius:16px"></div>
+  <div class="fld"><label for="suCity">Cidade</label><input class="field" id="suCity" value="${esc(su.city||'')}" style="border-radius:16px"></div>
+  <div class="fld"><label for="suEmail">E-mail do administrador</label><input class="field" id="suEmail" type="email" value="${esc(su.email||'')}" style="border-radius:16px"></div>
+  <div class="fld"><label for="suPass">Senha (mínimo 8 caracteres)</label><input class="field" id="suPass" type="password" autocomplete="new-password" style="border-radius:16px"></div>
+  ${su.err?`<p class="mini" style="color:var(--bad)">${esc(su.err)}</p>`:''}
+  <div><button class="btn btn-primary btn-sm" data-a="signup" ${su.busy?'disabled':''}>Criar meu restaurante</button></div></div></div></div>`;
+}
+function viewAdmin(){
+  if(!S.isAdmin && API_MODE) return viewAdminLogin();
+  if(!S.isAdmin) return `<div class="shell"><div class="screen"><div class="empty"><h2 class="h2">Área do restaurante</h2><p class="sub" style="margin:8px 0 18px">Só quem administra a Reviu pode abrir o painel.</p><button class="btn btn-primary" data-a="nav" data-to="inicio">Voltar</button></div></div></div>`;
+  const sec=route().sec;
+  return sec==='avaliacoes'?secReviews():sec==='equipe'?secStaff():sec==='mesas'?secTables():sec==='config'?secConfig():sec==='clientes'?secClients():sec==='cupons'?secCoupons():secOverview();
+}
+
+/* ============ Modal QR ============ */
+function modalHtml(){
+  const m=S.modal; if(!m) return '';
+  const svg=plateSvg(m.kind,m.id), url=m.kind==='table'?linkTable(m.id):linkStaff(m.id);
+  return `<div class="modal-bg" data-a="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="QR code"><div class="plate">${svg}</div>
+  ${baseUrl()?'':`<div class="note">Defina o endereço da plataforma em Configurações para o QR abrir a página certa.</div>`}
+  <div class="url">${esc(url)}</div>
+  <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-a="dl-qr">Baixar plaquinha</button><button class="btn btn-line btn-sm" data-a="copy" data-text="${esc(url)}">Copiar link</button><button class="btn btn-soft btn-sm" data-a="modal-close">Fechar</button></div></div></div>`;
+}
+
+/* ============ Render ============ */
+let lastFocus=null;
+function render(){
+  const ae=document.activeElement, fid=ae&&ae.id, sel=ae&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+  const st=window.scrollY;
+  const kept={}; $app.querySelectorAll('input[id],textarea[id]').forEach(e=>{ kept[e.id]=e.value; });
+  let html;
+  if(API_MODE && !SLUG){ html=viewDirectory(); }
+  else if(S.notFound){ html=`<div class="shell"><div class="screen" style="justify-content:center;text-align:center"><h1 class="h1">Restaurante não encontrado</h1><p class="sub">Confira o link ou o QR code.</p><a class="btn btn-primary" href="/">Ver restaurantes</a></div></div>`; }
+  else if(!S.ready){ html=`<div class="loading"><div style="display:flex;flex-direction:column;align-items:center;gap:14px">${logoMark('#2F55FF','#fff',56)}<span>Abrindo a Reviu…</span></div></div>`; }
+  else {
+    const rt=route();
+    if(rt.v==='admin') html=viewAdmin();
+    else if(rt.v==='waiter') html=viewWaiter();
+    else if(!S.me.id) html=viewLogin();
+    else {
+      if(rt.v==='flow' && (!S.flow || S.flow.key!==location.hash)){
+        const init={key:location.hash,fromTab:false};
+        if(rt.tableId) init.tableId=tableById(rt.tableId)?rt.tableId:null;
+        if(rt.staffId) init.staffId=staffById(rt.staffId)?rt.staffId:null;
+        if((rt.tableId&&!init.tableId)||(rt.staffId&&!init.staffId)) init.invalid=true;
+        startFlow(init); S.flow.fromTab=false; S.flow.key=location.hash;
+      }
+      let inner;
+      if(rt.v==='flow'&&S.flow&&S.flow.invalid&&S.flow.step!==4) inner=`<div class="screen"><div class="empty"><h2 class="h2">Esse QR code não está mais ativo</h2><p class="sub" style="margin:8px 0 18px">Peça um novo ao pessoal do restaurante ou avalie sem informar a mesa.</p></div><div class="footer-actions"><button class="btn btn-primary" data-a="start-flow">Avaliar mesmo assim</button></div></div>`;
+      else if(S.flow) inner=viewFlow();
+      else if(rt.tab==='avaliar') inner=viewEnterCode();
+      else if(rt.tab==='avaliacoes'){ inner=viewMine(); }
+      else if(rt.tab==='perfil') inner=viewProfile();
+      else if(rt.tab==='restaurante') inner=viewRestaurant();
+      else inner=viewHome();
+      html=`<div class="shell">${inner}</div>`;
+      if(rt.tab==='avaliacoes' && !S.flow){ setTimeout(markSeen, 1500); }
+    }
+  }
+  html += modalHtml() + (S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+  $app.innerHTML=html;
+  Object.keys(kept).forEach(k=>{ const e=document.getElementById(k); if(e && e.value!==kept[k] && !e.dataset.f && k!=='flowComment' && k!=='flowName' && k!=='codeInput') e.value=kept[k]; });
+  if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); if(sel&&el.setSelectionRange){ try{el.setSelectionRange(sel[0],sel[1]);}catch(e){} } } }
+  window.scrollTo(0,st);
+}
+
+/* ============ Eventos ============ */
+const val = id => (document.getElementById(id)||{}).value||'';
+document.addEventListener('click', async ev=>{
+  const el=ev.target.closest('[data-a]'); if(!el) return;
+  const a=el.dataset.a, id=el.dataset.id, f=S.flow;
+  if(a==='modal-bg'){ if(ev.target===el){ S.modal=null; render(); } return; }
+  switch(a){
+    case 'nav': { const to=el.dataset.to; if(to==='avaliar'){ S.flow=null; } go(to); break; }
+    case 'start-flow': ev.stopPropagation(); startFlow(); location.hash.slice(1)!=='avaliar'?(location.hash='avaliar'):render(); break;
+    case 'code-go': { const c=val('codeInput').trim().toLowerCase(); S.drafts.code=c; if(!c){ S.drafts.codeErr='Digite o código da mesa.'; render(); break; } const t=S.tables.find(t=>c.length>=6&&t.id.toLowerCase().startsWith(c)); if(!t){ S.drafts.codeErr='Não achei essa mesa. Confira o código embaixo do QR.'; render(); break; } startFlow({tableId:t.id}); render(); break; }
+    case 'flow-star': { const q=activeQs()[f.step-1]; if(!q) break; f.answers[q.id]=+el.dataset.n; render(); autoNext(f); break; }
+    case 'flow-opt': { const q=activeQs()[f.step-1]; if(!q) break; const o=q.options[+el.dataset.i]; if(!o) break; if(q.multi){ const cur=f.answers[q.id]||[]; f.answers[q.id]=cur.includes(o.t)?cur.filter(x=>x!==o.t):cur.concat([o.t]); render(); } else { f.answers[q.id]=[o.t]; render(); autoNext(f); } break; }
+    case 'flow-skip': { const q=activeQs()[f.step-1]; if(q) delete f.answers[q.id]; f.step++; render(); window.scrollTo(0,0); break; }
+    case 'flow-tag': { const t=el.dataset.t; f.tags=f.tags.includes(t)?f.tags.filter(x=>x!==t):f.tags.concat([t]); render(); break; }
+    case 'flow-next': if(!canNext()) break; f.step++; if(f.step===activeQs().length+2 && !f.commentEdited) f.comment=buildText(f.answers,f.tags,activeQs()); render(); window.scrollTo(0,0); break;
+    case 'flow-back': if(f.step>1){ f.step--; render(); } else { S.flow=null; go('inicio'); } break;
+    case 'flow-anon': f.anon=!f.anon; render(); break;
+    case 'flow-submit': submitFlow(); break;
+    case 'google-go': if(f&&f.sentId) patch('reviews',f.sentId,{googleClicked:true}); break;
+    case 'copy-coupon': try{ await navigator.clipboard.writeText(f.coupon.code); toast('Código copiado.'); }catch(e){ toast('Não consegui copiar. Anote o código.'); } break;
+    case 'copy-comment': try{ await navigator.clipboard.writeText(f.sent.comment); toast('Texto copiado. É só colar no Google.'); }catch(e){ toast('Não consegui copiar. Selecione o texto e copie.'); } break;
+    case 'q-toggle': { const l=questionsAll().map(q=>q.id===id?Object.assign({},q,{on:!q.on}):q); await put('config','restaurant',Object.assign({},S.cfg,{questions:l})); break; }
+    case 'photo-del': await patch('staff',id,{photo:''}); break;
+    case 'logo-del': await put('config','restaurant',Object.assign({},S.cfg,{logo:''})); toast('Logo removida.'); break;
+    case 'rv-wa': { const r=S.reviews.find(x=>x.id===id); const txt=val('reply-'+id).trim(); if(!r) break; if(!txt){ ev.preventDefault(); toast('Escreva a resposta antes de enviar.'); break; } el.href=waHref(r,txt); setTimeout(async()=>{ S.adm.replyOpen[id]=false; delete S.drafts['reply-'+id]; await patch('reviews',id,{reply:txt,repliedAt:Date.now(),handled:true,waSentAt:Date.now()}); toast('Resposta salva. Confira e envie no WhatsApp.'); },120); break; }
+    case 'rv-wa-open': setTimeout(()=>patch('reviews',id,{waSentAt:Date.now()}),120); break;
+    case 'coupon-check': { const code=val('redeemCode').trim().toUpperCase(); if(!code){ toast('Digite o código do cupom.'); break; } const cid=API_MODE?null:await couponId(code); S.redeem={code,c:(API_MODE?S.coupons.find(x=>String(x.code).toUpperCase()===code):S.coupons.find(x=>x.id===cid))||null}; render(); break; }
+    case 'coupon-use': await patch('coupons',id,{usedAt:Date.now(),usedBy:'restaurante'}); S.redeem=null; toast('Cupom marcado como usado.'); break;
+    case 'key-copy': try{ await navigator.clipboard.writeText(JSON.stringify(adminPriv())); toast('Backup copiado. Guarde em local seguro.'); }catch(e){ toast('Não consegui copiar.'); } break;
+    case 'key-import': { try{ const k=JSON.parse(val('keyImport').trim()); if(!k||!k.n||!k.d) throw 0; if(R().pub && k.n!==R().pub.n){ toast('Esse backup é de outra chave.'); break; } localStorage.setItem('reviu-admin-key',JSON.stringify(k)); S.dec={}; decryptAll(); toast('Chave importada.'); render(); }catch(e){ toast('Backup inválido. Cole o texto completo.'); } break; }
+    case 'q-open': S.adm.qOpen = S.adm.qOpen===id ? null : id; render(); break;
+    case 'q-req': await saveQ(id,q=>({required:!reqd(q)})); break;
+    case 'q-multi': await saveQ(id,q=>({multi:!q.multi})); break;
+    case 'q-opt-add': await saveQ(id,q=>({options:(q.options||[]).concat([{t:'Nova opção',p:'nova opção'}])})); break;
+    case 'q-opt-del': await saveQ(id,q=>({options:(q.options||[]).filter((_,i)=>i!==+el.dataset.i)})); break;
+    case 'q-del': await saveQs(questionsAll().filter(q=>q.id!==id)); break;
+    case 'q-new-type': S.adm.newType=el.dataset.v; render(); break;
+    case 'q-add': { const ask=val('newQ').trim().slice(0,90); if(!ask){ toast('Escreva a pergunta.'); break; } const type=S.adm.newType||'stars'; const label=(val('newQLabel').trim()||ask).slice(0,40); const nq={id:'c'+uid(),label,ask,type,on:true,custom:true};
+      if(type==='choice'){ const opts=val('newQOpts').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12); if(opts.length<2){ toast('Escreva pelo menos 2 opções, uma por linha.'); break; } nq.options=opts.map(t=>({t,p:t.toLowerCase()})); nq.multi=false; nq.tpl=label+': {r}.'; nq.required=false; }
+      if(type==='text'){ nq.tpl=label+': {r}'; nq.required=false; }
+      ['newQ','newQLabel','newQOpts'].forEach(i=>{ const e=document.getElementById(i); if(e) e.value=''; }); S.adm.qOpen=nq.id; await saveQs(questionsAll().concat([normQ(nq)])); break; }
+    case 'login': doLogin(); break;
+    case 'logout': logout(); break;
+    case 'profile-edit': S.profileEdit=!S.profileEdit; render(); break;
+    case 'profile-save': { const n=val('profName').trim().replace(/\s+/g,' ').slice(0,60); if(n.length<2){ toast('Digite seu nome.'); break; } S.profileEdit=false; S.me.name=n; saveSession(); const cur=await getDoc('profiles',S.me.id); const rec=Object.assign({},cur||{createdAt:Date.now()},{name:n,lastSeen:Date.now()}); delete rec.id; await put('profiles',S.me.id,rec); toast('Nome atualizado.'); break; }
+    case 'my-filter': S.my.filter=el.dataset.v; render(); break;
+    case 'adm-period': S.adm.period=el.dataset.v; render(); break;
+    case 'goto-review': S.adm.f.open=true; S.adm.f.stars='all'; S.adm.f.staff='all'; S.adm.f.table='all'; S.adm.f.period='tudo'; S.adm.replyOpen[id]=true; go('painel-avaliacoes'); setTimeout(()=>{ const e=document.getElementById('rv-'+id); if(e) e.scrollIntoView({block:'center'}); },60); break;
+    case 'rv-open': S.adm.f.open=!S.adm.f.open; render(); break;
+    case 'rv-reply': S.adm.replyOpen[id]=!S.adm.replyOpen[id]; delete S.drafts['reply-'+id]; render(); break;
+    case 'rv-send': { const txt=val('reply-'+id).trim(); if(!txt){ toast('Escreva uma resposta antes de enviar.'); break; } S.adm.replyOpen[id]=false; delete S.drafts['reply-'+id]; await patch('reviews',id,{reply:txt,repliedAt:Date.now(),handled:true}); toast('Resposta enviada. O cliente já pode ver.'); break; }
+    case 'rv-handle': { const r=S.reviews.find(r=>r.id===id); await patch('reviews',id,{handled:!r.handled}); break; }
+    case 'staff-add': { const n=val('newStaffName').trim(); if(!n){ toast('Digite o nome da pessoa.'); break; } const rl=val('newStaffRole').trim(); const ph=S.drafts.newStaffPhoto||null; delete S.drafts.newStaffPhoto; const e0=document.getElementById('newStaffName'); if(e0) e0.value=''; await put('staff',uid('s'),Object.assign({name:n,role:rl||'Garçom',active:true,createdAt:Date.now()},ph?{photo:ph}:{})); toast(n+' entrou para a equipe.'); break; }
+    case 'staff-edit': S.adm.editStaff=id||null; render(); break;
+    case 'staff-save': { const n=val('en-'+id).trim(); if(!n) break; S.adm.editStaff=null; await patch('staff',id,{name:n,role:val('er-'+id)||'Garçom'}); break; }
+    case 'staff-toggle': { const s=staffById(id); await patch('staff',id,{active:s.active===false}); break; }
+    case 'staff-del': if(S.confirm==='staff-'+id){ S.confirm=null; await del('staff',id); for(const t of S.tables){ if(S.assign[t.id]===id) await del('assign',t.id); } } else { S.confirm='staff-'+id; render(); } break;
+    case 'table-add': { const n=val('newTableLabel').trim(); if(!n){ toast('Digite o nome da mesa.'); break; } const zn=val('newTableZone').trim()||'Salão'; ['newTableLabel','newTableZone'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';}); await put('tables',uid('t'),{label:n,zone:zn,order:Date.now()}); break; }
+    case 'tables-bulk': { const n=Math.min(60,Math.max(0,parseInt(val('bulkN'))||0)); if(!n){ toast('Informe quantas mesas criar.'); break; } document.getElementById('bulkN').value=''; let start=S.tables.filter(t=>/^Mesa \d+$/.test(t.label)).length; for(let i=1;i<=n;i++) await put('tables',uid('t'),{label:'Mesa '+(start+i),zone:'Salão',order:Date.now()+i}); toast(n+' mesas criadas.'); break; }
+    case 'table-del': if(S.confirm==='table-'+id){ S.confirm=null; await del('tables',id); await del('assign',id); } else { S.confirm='table-'+id; render(); } break;
+    case 'qr-open': S.modal={kind:el.dataset.kind,id}; render(); break;
+    case 'modal-close': S.modal=null; render(); break;
+    case 'copy': { const t=el.dataset.text; try{ await navigator.clipboard.writeText(t); toast('Link copiado.'); }catch(e){ toast('Não consegui copiar. Selecione o link e copie.'); } break; }
+    case 'dl-qr': { const m=S.modal; const svg=plateSvg(m.kind,m.id); const name='reviu-'+(m.kind==='table'?(tableById(m.id)||{}).label:(staffById(m.id)||{}).name||m.id).toString().toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.svg';
+      try{ const dl=await claude.use('downloads'); if(!dl) throw 0; try{ await dl.save({filename:name,data:new Blob([svg],{type:'image/svg+xml'})}); }catch(e){ await dl.save({filename:name,data:svg}); } toast('Plaquinha baixada.'); }catch(e){ toast('Não deu para baixar aqui. Tire um print da plaquinha.'); } break; }
+    case 'cfg-save': { const tags=val('cTags').split(',').map(s=>s.trim()).filter(Boolean); await put('config','restaurant',Object.assign({},S.cfg,{name:val('cName').trim()||'Meu restaurante',category:val('cCat').trim(),hood:val('cHood').trim(),baseUrl:val('cBase').trim(),tags:tags.length?tags:DEFAULT_TAGS,googleUrl:val('gUrl').trim(),googleMin:Number(val('gMin'))||4.5,googleAudience:val('gAud')||'good',googleLow:val('gLow')!=='off',waTpl:val('waTpl').trim()||DEFAULT_WA,coupon:{on:val('cpOn')!=='off',type:val('cpType')==='fixed'?'fixed':'unique',benefit:val('cpBenefit').trim()||'10% de desconto no próximo pedido',prefix:val('cpPrefix').trim()||'REVIU',fixed:val('cpFixed').trim(),days:Math.max(1,parseInt(val('cpDays'))||30),cool:Math.max(1,parseInt(val('cpCool'))||30)}})); toast('Configurações salvas.'); break; }
+    case 'admin-login': { const email=document.getElementById('aEmail').value.trim(), password=document.getElementById('aPass').value; S.alogin={email,busy:true}; render(); try{ const j=await api('auth',{action:'login',slug:SLUG,email,password}); localStorage.setItem(tokKey,j.token); S.isAdmin=true; S.alogin=null; ['profiles','coupons'].forEach(subscribe); COLS.forEach(c=>{ apiData(c).then(r=>onRows(c,r.rows||[],false)).catch(()=>{}); }); go('painel'); }catch(e){ S.alogin={email,err:'E-mail ou senha incorretos.'}; render(); } break; }
+    case 'admin-logout': try{ localStorage.removeItem(tokKey); }catch(e){} S.isAdmin=false; go('inicio'); break;
+    case 'signup': { const g=i=>document.getElementById(i).value.trim(); S.signup={name:g('suName'),city:g('suCity'),email:g('suEmail'),busy:true}; render(); try{ const j=await api('auth',{action:'signup',name:g('suName'),city:g('suCity'),email:g('suEmail'),password:document.getElementById('suPass').value}); localStorage.setItem('reviu-admin-token-'+j.slug,j.token); location.href='/'+j.slug+'#painel'; }catch(e){ S.signup=Object.assign(S.signup,{busy:false,err:'Confira os dados. A senha precisa de 8 caracteres e o e-mail não pode estar em uso.'}); render(); } break; }
+    case 'seed': await seedDemo(); break;
+    case 'clear-demo': await clearDemo(); break;
+    case 'waiter-take': await put('assign',id,{staffId:route().staffId}); toast(`${(tableById(id)||{}).label||'Mesa'} é sua agora.`); break;
+    case 'waiter-release': await del('assign',id); toast('Mesa liberada.'); break;
+  }
+});
+document.addEventListener('change', async ev=>{
+  const el=ev.target.closest('[data-f]'); if(!el) return; const k=el.dataset.f, v=el.value, id=el.dataset.id;
+  if(k==='flow-staff'){ S.flow.staffPick=v||null; render(); }
+  else if(k==='rv-stars'){ S.adm.f.stars=v; render(); } else if(k==='rv-staff'){ S.adm.f.staff=v; render(); }
+  else if(k==='rv-table'){ S.adm.f.table=v; render(); } else if(k==='rv-period'){ S.adm.f.period=v; render(); }
+  else if(k==='rv-assign'){ if(!v) return; const s=staffById(v); await patch('reviews',id,{staffId:s.id,staffName:s.name}); toast('Avaliação direcionada para '+s.name+'.'); }
+  else if(k==='q-edit'){ const key=el.dataset.k, i=el.dataset.i; const t=v.trim(); await saveQ(id,q=>{ if(key==='ot'||key==='op'){ const o=(q.options||[]).map((x,ix)=>ix===+i?Object.assign({},x,key==='ot'?{t:t||x.t}:{p:t||x.p}):x); return {options:o}; } if(key==='ask'&&q.custom&&!isStars(q)&&!t) return {}; const patch={}; patch[key]=key==='tpl'||key==='ask'||key==='label'||key==='hi'||key==='mid'||key==='lo' ? (t||q[key]) : t; return patch; }); }
+  else if(k==='sw'){ }
+  else if(k==='newphoto'){ const file=el.files&&el.files[0]; if(!file) return; try{ S.drafts.newStaffPhoto=await imgToData(file,160,true); render(); }catch(e){ toast('Não consegui usar essa imagem.'); } }
+  else if(k==='photo'||k==='logo'){ const file=el.files&&el.files[0]; if(!file) return; try{ const sq=k==='photo'; const d=await imgToData(file,sq?160:256,sq); if(sq) await patch('staff',id,{photo:d}); else await put('config','restaurant',Object.assign({},S.cfg,{logo:d})); toast(sq?'Foto atualizada.':'Logo atualizada.'); }catch(e){ console.warn(e); toast('Não consegui ler essa imagem. Tente um PNG ou JPG.'); } }
+  else if(k==='assign'){ if(v) await put('assign',id,{staffId:v}); else await del('assign',id); }
+});
+document.addEventListener('input', ev=>{
+  const el=ev.target;
+  if(el.id==='dirQ'){ clearTimeout(window._dq); window._dq=setTimeout(()=>loadDir(el.value),300); return; }
+  if(el.id==='loginPhone'){ const d=digitsOf(el.value); S.login.phone=d; S.login.err=''; el.value=fmtPhone(d); if(d.length<10){ S.login.found=null; S.login.looked=''; lookupTok++; render(); } else lookupPhone().then(()=>{}); render(); }
+  else if(el.id==='flowPhone' && S.flow){ const d=digitsOf(el.value); S.flow.phone=d; el.value=fmtPhone(d); }
+  else if(el.id==='loginName'){ S.login.name=el.value; const bt=document.querySelector('[data-a="login"]'); if(bt) bt.disabled=!(digitsOf(S.login.phone).length>=10 && el.value.trim().length>=2); }
+  else if(el.id==='flowComment' && S.flow){ S.flow.comment=el.value; S.flow.commentEdited=true; }
+  else if(el.id==='flowQText' && S.flow){ const q=activeQs()[S.flow.step-1]; if(q){ S.flow.answers[q.id]=el.value; const bt=document.querySelector('[data-a="flow-next"]'); if(bt) bt.disabled=!canNext(); } }
+  else if(el.id==='flowName' && S.flow) S.flow.name=el.value;
+  else if(el.dataset && el.dataset.f==='draft') S.drafts[el.dataset.k]=el.value;
+  else if(el.id==='codeInput') S.drafts.code=el.value;
+});
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && S.modal){ S.modal=null; render(); } if(ev.key==='Enter' && ev.target.id==='codeInput'){ ev.preventDefault(); document.querySelector('[data-a="code-go"]')?.click(); } if(ev.key==='Enter' && (ev.target.id==='loginPhone'||ev.target.id==='loginName')){ ev.preventDefault(); document.querySelector('[data-a="login"]:not([disabled])')?.click(); } });
+
+/* ============ Início ============ */
+(async function boot(){
+  loadLocal();
+  try{ const ss=JSON.parse(localStorage.getItem('reviu-session')||'null'); if(ss && ss.id) S.me={id:ss.id,name:ss.name||'',last4:ss.last4||'',phone:ss.phone||''}; }catch(e){}
+  try{
+    const c = window.claude && window.claude.use ? window.claude : null;
+    if(c){ DB = await c.use('db'); USER = await c.use('user'); }
+  }catch(e){ console.warn(e); }
+  if(DB){
+    S.live=true;
+    try{ S.isAdmin = USER ? !!(await USER.canEdit()) : false; }catch(e){ console.warn(e); }
+  } else S.isAdmin = API_MODE ? !!adminToken() : true;
+  if(API_MODE) S.live=true;
+  if(API_MODE && !SLUG){ S.ready=true; loadDir(); return; }
+  if(API_MODE){ try{ await apiData('config'); }catch(e){ if(e.status===404){ S.notFound=true; S.ready=true; render(); return; } } }
+  COLS.forEach(subscribe);
+  if(S.isAdmin){ subscribe('profiles'); subscribe('coupons'); }
+  render();
+  // atualiza o nome salvo com o perfil do banco, sem travar a tela
+  if(S.me.id){ getDoc('profiles',S.me.id).then(pr=>{ if(pr && pr.name && pr.name!==S.me.name){ S.me.name=pr.name; saveSession(); render(); } }); }
+  setTimeout(()=>{ if(!S.ready){ S.ready=true; render(); } }, 9000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+-- Esquema já aplicado no Neon (projeto "reviu"). Multi-restaurante: tudo pende de venues.id.
+-- venues, venue_admins, staff, venue_tables, customers, reviews, coupons, venue_audit
