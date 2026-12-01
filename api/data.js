@@ -3,8 +3,8 @@ import { sql, send, fail, body, auth, venueBySlug, venueCfg, isUuid, ms, ts, dec
 const COLS = ['config', 'staff', 'tables', 'assign', 'reviews', 'coupons', 'profiles'];
 const ADMIN_ONLY_READ = ['coupons', 'profiles'];
 
-const staffOut = r => ({ ...r.extra, id: r.id, name: r.name, role: r.role, photo: r.photo, active: r.active, order: r.sort, createdAt: ms(r.created_at) });
-const tableOut = r => ({ ...r.extra, id: r.id, label: r.label, order: r.sort, createdAt: ms(r.created_at) });
+const staffOut = r => ({ ...r.extra, id: r.id, name: r.name, role: r.role, photo: r.photo, active: r.active, order: Number(r.sort) || 0, createdAt: ms(r.created_at) });
+const tableOut = r => ({ ...r.extra, id: r.id, label: r.label, order: Number(r.sort) || 0, createdAt: ms(r.created_at) });
 const reviewOut = (r, admin) => {
   const o = { ...r.extra, id: r.id, createdAt: ms(r.created_at), stars: r.stars, score: Number(r.score), answers: r.answers, tags: r.tags || [],
     comment: r.comment, anon: r.anonymous, authorId: r.author_id, authorName: r.author_name, tableId: r.table_id, tableLabel: r.table_label,
@@ -88,14 +88,14 @@ export default async function handler(req, res) {
       if (op === 'del') { await sql`delete from staff where id = ${id} and venue_id = ${venue.id}`; return send(res, 200, { ok: true }); }
       const { name, role, photo, active, order, createdAt, ...extra } = obj; delete extra.id;
       const ph = typeof photo === 'string' && photo.startsWith('data:image/') ? photo : null;
-      await sql`insert into staff (id, venue_id, name, role, photo, active, sort, extra) values (${id}, ${venue.id}, ${String(name || '').slice(0, 60)}, ${String(role || 'garcom').slice(0, 40)}, ${ph}, ${active !== false}, ${order || 0}, ${JSON.stringify(extra)}::jsonb)
+      await sql`insert into staff (id, venue_id, name, role, photo, active, sort, extra) values (${id}, ${venue.id}, ${String(name || '').slice(0, 60)}, ${String(role || 'garcom').slice(0, 40)}, ${ph}, ${active !== false}, ${Math.trunc(Number(order)) || 0}, ${JSON.stringify(extra)}::jsonb)
         on conflict (id) do update set name = excluded.name, role = excluded.role, photo = excluded.photo, active = excluded.active, sort = excluded.sort, extra = excluded.extra where staff.venue_id = ${venue.id}`;
       return send(res, 200, { ok: true });
     }
     if (c === 'tables') {
       if (op === 'del') { await sql`delete from venue_tables where id = ${id} and venue_id = ${venue.id}`; return send(res, 200, { ok: true }); }
       const { label, order, createdAt, ...extra } = obj; delete extra.id;
-      await sql`insert into venue_tables (id, venue_id, label, sort, extra) values (${id}, ${venue.id}, ${String(label || 'Mesa').slice(0, 40)}, ${order || 0}, ${JSON.stringify(extra)}::jsonb)
+      await sql`insert into venue_tables (id, venue_id, label, sort, extra) values (${id}, ${venue.id}, ${String(label || 'Mesa').slice(0, 40)}, ${Math.trunc(Number(order)) || 0}, ${JSON.stringify(extra)}::jsonb)
         on conflict (id) do update set label = excluded.label, sort = excluded.sort, extra = excluded.extra where venue_tables.venue_id = ${venue.id}`;
       return send(res, 200, { ok: true });
     }
