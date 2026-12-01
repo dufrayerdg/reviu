@@ -131,6 +131,8 @@ textarea.field:focus,input.field:focus,select.field:focus{border-color:var(--blu
 .side{width:216px;flex:none;background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;align-self:flex-start}
 .side .brand{padding:2px 10px 18px}
 .mbar{display:none}
+.gearbtn{display:none}
+.subtabs{margin-bottom:18px}
 .side .rname{padding:0 10px 14px;color:var(--gray);font-size:12px}
 .side .rname b{display:block;color:var(--ink);font-size:13px}
 .nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:500;color:var(--gray);width:100%;text-align:left}
@@ -222,10 +224,12 @@ textarea.field:focus,input.field:focus,select.field:focus{border-color:var(--blu
 @media(max-width:820px){
   .side{display:none}
   .mbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
-  .mbar span{font-size:13px;color:var(--gray);font-weight:500}
+  .mbar span{font-size:13px;color:var(--gray);font-weight:500;flex:1;text-align:right;margin-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gearbtn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--mist);color:var(--ink)}
+  .gearbtn.on{background:var(--ink);color:#fff}
   .adm{flex-direction:column}
   .main{padding:18px 16px 110px}
-  .mobnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
+  .mobnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
   .mobnav .tab{font-size:10.5px;position:relative}
   .mobnav .badge{position:absolute;top:0;right:18%;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:0 6px}
   .form{grid-template-columns:1fr}
@@ -893,16 +897,27 @@ function viewWaiter(){
 }
 
 /* ============ Painel ============ */
-const SECS=[['geral','Visão geral','chart'],['avaliacoes','Avaliações','chat'],['assistente','Assistente IA','spark'],['equipe','Equipe','team'],['mesas','Mesas','grid'],['cupons','Cupons','gift'],['clientes','Clientes','user'],['config','Configurações','gear']];
+const GROUPS=[
+ {k:'geral',l:'Visão geral',m:'Início',i:'chart',secs:['geral']},
+ {k:'avaliacoes',l:'Avaliações',m:'Avaliações',i:'chat',secs:['avaliacoes']},
+ {k:'assistente',l:'Assistente IA',m:'IA',i:'spark',secs:['assistente']},
+ {k:'equipe',l:'Equipe e mesas',m:'Equipe',i:'team',secs:['equipe','mesas'],sub:{equipe:'Pessoas',mesas:'Mesas'}},
+ {k:'clientes',l:'Clientes e cupons',m:'Clientes',i:'user',secs:['clientes','cupons'],sub:{clientes:'Clientes',cupons:'Cupons'}},
+ {k:'config',l:'Configurações',m:'Ajustes',i:'gear',secs:['config'],desktopOnly:true}];
+const toSec = k => 'painel'+(k==='geral'?'':'-'+k);
 function admShell(sec, body){
   const open=S.reviews.filter(needsReply).length, r=R();
-  const nav = (cls)=>SECS.map(([k,l,i])=>`<button class="${cls} ${sec===k?'on':''}" data-a="nav" data-to="painel${k==='geral'?'':'-'+k}" ${sec===k?'aria-current="page"':''}>${ic(i,cls==='tab'?24:22)}<span>${cls==='tab'&&k==='config'?'Ajustes':cls==='tab'&&k==='clientes'?'Clientes':cls==='tab'&&k==='geral'?'Início':cls==='tab'&&k==='assistente'?'IA':l}</span>${k==='avaliacoes'&&open?`<span class="badge">${open}</span>`:''}</button>`).join('');
+  const grp=GROUPS.find(g=>g.secs.includes(sec))||GROUPS[0];
+  const badge=g=>g.k==='avaliacoes'&&open?`<span class="badge">${open}</span>`:'';
+  const side=GROUPS.map(g=>`<button class="nav ${grp===g?'on':''}" data-a="nav" data-to="${toSec(g.secs[0])}" ${grp===g?'aria-current="page"':''}>${ic(g.i,22)}<span>${g.l}</span>${badge(g)}</button>`).join('');
+  const tabs=GROUPS.filter(g=>!g.desktopOnly).map(g=>`<button class="tab ${grp===g?'on':''}" data-a="nav" data-to="${toSec(g.secs[0])}" ${grp===g?'aria-current="page"':''}>${ic(g.i,24)}<span>${g.m}</span>${badge(g)}</button>`).join('');
+  const sub=grp.sub?`<div class="seg subtabs" role="tablist">${grp.secs.map(k=>`<button class="${sec===k?'on':''}" role="tab" aria-selected="${sec===k}" data-a="nav" data-to="${toSec(k)}">${grp.sub[k]}</button>`).join('')}</div>`:'';
   return `<div class="adm"><aside class="side"><div class="brand">${logoFull(32)}</div>
-  <div class="rname">Painel<b>${esc(r.name)}</b></div>${nav('nav')}
+  <div class="rname">Painel<b>${esc(r.name)}</b></div>${side}
   <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="nav" data-a="nav" data-to="inicio">${ic('scan',22)}<span>Ver como cliente</span></button>${API_MODE?`<button class="nav" data-a="admin-logout">${ic('lock',22)}<span>Sair</span></button>`:''}</div></aside>
-  <div class="mbar">${logoFull(26)}<span>${esc(r.name)}</span></div>
-  <main class="main">${S.live?'':`<div class="note" style="margin-bottom:16px">Modo de demonstração: os dados ficam só neste aparelho. Abra o link publicado da Reviu para usar o banco compartilhado.</div>`}${body}</main>
-  <nav class="mobnav" aria-label="Painel">${nav('tab')}</nav></div>`;
+  <div class="mbar">${logoFull(26)}<span>${esc(r.name)}</span><button class="gearbtn ${sec==='config'?'on':''}" data-a="nav" data-to="painel-config" aria-label="Configurações">${ic('gear',22)}</button></div>
+  <main class="main">${S.live?'':`<div class="note" style="margin-bottom:16px">Modo de demonstração: os dados ficam só neste aparelho. Abra o link publicado da Reviu para usar o banco compartilhado.</div>`}${sub}${body}</main>
+  <nav class="mobnav" aria-label="Painel">${tabs}</nav></div>`;
 }
 function trendSvg(list, days){
   const W=640,H=190,L=34,Rr=10,T=12,B=26, pts=[];
